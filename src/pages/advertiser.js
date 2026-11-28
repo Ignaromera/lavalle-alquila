@@ -4,6 +4,7 @@ import { demoNoticeHtml } from "../demo-ui.js";
 import { isPublicListing } from "../filter.js";
 import { activeListingsLabel, advertiserName, esc } from "../format.js";
 import { setPageMeta } from "../meta.js";
+import { combineRatings, ratingSummaryHtml } from "../reviews.js";
 
 function ownerIdFrom(route) {
   if (route.name === "advertiser-admin") return route.parts[2];
@@ -63,6 +64,7 @@ export async function renderAdvertiser(view, route, session) {
       ${back}
       <h1 tabindex="-1">Avisos de ${esc(name)}</h1>
       <p class="lede">${esc(activeListingsLabel(count))}.</p>
+      ${(() => { const r = combineRatings(visible); return r.count ? `<p class="advertiser-rating" data-testid="advertiser-rating">${ratingSummaryHtml(r.count, r.avg)} <span class="fine">en todos sus avisos</span></p>` : ""; })()}
     </section>
     <div class="cards" data-testid="advertiser-listings">
       ${visible.length ? visible.map(listingCard).join("") : `<p class="empty">Por ahora no tiene avisos activos.</p>`}

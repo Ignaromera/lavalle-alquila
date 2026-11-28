@@ -2,9 +2,11 @@ import { applyFilters, isPublicListing } from "./filter.js";
 import { normalizeRegret, regretCode } from "./regret.js";
 import { redeemInMemory } from "./promo.js";
 import { assertReportReason, canReportAgain, clipReportDetails } from "./reports.js";
+import { validateSeekFields } from "./seek-fields.js";
 import { addDays, clock, hoursLabel, isoDay, normalizeWhatsapp, plusDaysISO } from "./format.js";
 import { AMENITY_IDS, DISTRICT_NAMES, isVenue, pointInLavalle } from "./geo.js";
-import { PLANS, UNLIMITED, featuredCount, pickSubscription, planId } from "./plans.js";
+import { MAX_SAVED_REPLIES, PLANS, UNLIMITED, featuredCount, hasFeature, pickSubscription, planId } from "./plans.js";
+import { averageRating, shortName, validateReply, validateReview } from "./reviews.js";
 
 export const IDS = {
   marina: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
@@ -17,6 +19,7 @@ export const IDS = {
   hugo: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa8",
   marta: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa9",
   elena: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10",
+  julieta: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa11",
   casaTulumaya: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
   deptoPlumero: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2",
   local: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb3",
@@ -26,6 +29,7 @@ export const IDS = {
   deptoJocoli: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb7",
   quincho: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb8",
   salon: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb9",
+  cabana: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb10",
   offerMediodia: "cccccccc-cccc-4ccc-8ccc-0000000000a1",
   offerNoche: "cccccccc-cccc-4ccc-8ccc-0000000000a2",
   offerDia: "cccccccc-cccc-4ccc-8ccc-0000000000b1",
@@ -125,6 +129,12 @@ export function createDemoStore() {
       full_name: "Elena Paz",
       whatsapp: "5492615550110",
       email: "elena@ejemplo.test",
+    }),
+    profile({
+      id: IDS.julieta,
+      full_name: "Julieta Sosa",
+      whatsapp: "5492615550111",
+      email: "julieta@ejemplo.test",
     }),
   ];
 
@@ -266,6 +276,25 @@ export function createDemoStore() {
       expires_at: plusDaysISO(30),
     }),
     baseListing({
+      id: IDS.cabana,
+      owner_id: IDS.julieta,
+      type: "cabana",
+      title: "Cabaña de adobe entre viñedos",
+      description:
+        "Cabaña de un ambiente grande con dormitorio en entrepiso, cocina equipada y baño. Galería con vista a los viñedos y parrilla. Ideal para una pareja o una familia chica que quiera vivir tranquila cerca de Costa de Araujo.",
+      price_ars: 380000,
+      price_unit: "mes",
+      district: "Costa de Araujo",
+      address: "Calle La Primavera s/n, a 2 km de la plaza",
+      requirements: "Contrato por un año. Garantía propietaria o seguro de caución.",
+      pets_allowed: true,
+      lat: -32.7612,
+      lng: -68.4021,
+      photo_urls: ["demo/fotos/camino-rural.webp", "demo/fotos/vinedo-riego.webp"],
+      created_at: addDays(-2).toISOString(),
+      expires_at: plusDaysISO(58),
+    }),
+    baseListing({
       id: IDS.quincho,
       owner_id: IDS.marina,
       type: "quincho",
@@ -396,6 +425,8 @@ export function createDemoStore() {
       district: "Villa Tulumaya",
       budget_ars: 450000,
       note: "Familia con una perra mediana. Buscamos patio. También miramos El Vergel.",
+      people: 4,
+      wanted_date: null,
       status: "active",
       created_at: addDays(-3).toISOString(),
       expires_at: plusDaysISO(40),
@@ -407,9 +438,75 @@ export function createDemoStore() {
       district: "Villa Tulumaya",
       budget_ars: 300000,
       note: "Busco un local chico para peluquería, con vidriera a la calle.",
+      people: null,
+      wanted_date: null,
       status: "active",
       created_at: addDays(-1).toISOString(),
       expires_at: plusDaysISO(35),
+    },
+    {
+      id: "ffffffff-ffff-4fff-8fff-000000000003",
+      owner_id: IDS.hugo,
+      type: "quincho",
+      district: null,
+      budget_ars: 250000,
+      note: "Cumpleaños de 15 de mi hija. Necesitamos pileta y lugar para un DJ.",
+      people: 60,
+      wanted_date: isoDay(addDays(24)),
+      status: "active",
+      created_at: addDays(0).toISOString(),
+      expires_at: plusDaysISO(59),
+    },
+  ];
+
+  const reviews = [
+    {
+      id: "abababab-abab-4bab-8bab-000000000001",
+      listing_id: IDS.quincho,
+      author_id: IDS.carlos,
+      rating: 5,
+      comment: "Festejamos el cumple de mi viejo y estuvo todo impecable. La pileta limpia y la parrilla enorme.",
+      reply: "¡Gracias, Carlos! Los esperamos de nuevo cuando quieran.",
+      replied_at: addDays(-5).toISOString(),
+      status: "visible",
+      hidden_reason: null,
+      created_at: addDays(-6).toISOString(),
+    },
+    {
+      id: "abababab-abab-4bab-8bab-000000000002",
+      listing_id: IDS.quincho,
+      author_id: IDS.lucia,
+      rating: 4,
+      comment: "Muy lindo y cómodo. Le pondría un poco más de luz afuera para la noche.",
+      reply: null,
+      replied_at: null,
+      status: "visible",
+      hidden_reason: null,
+      created_at: addDays(-2).toISOString(),
+    },
+    {
+      id: "abababab-abab-4bab-8bab-000000000003",
+      listing_id: IDS.casaTulumaya,
+      author_id: IDS.ana,
+      rating: 5,
+      comment: "Alquilé dos años esta casa. Marina siempre respondió rápido cuando hubo que arreglar algo.",
+      reply: null,
+      replied_at: null,
+      status: "visible",
+      hidden_reason: null,
+      created_at: addDays(-9).toISOString(),
+    },
+    {
+      id: "abababab-abab-4bab-8bab-000000000004",
+      listing_id: IDS.salon,
+      author_id: IDS.nico,
+      rating: 1,
+      comment: "No vayan, son unos chantas. Llamen al 261 555 0000 y pregunten por el dueño.",
+      reply: null,
+      replied_at: null,
+      status: "visible",
+      hidden_reason: null,
+      created_at: addDays(-1).toISOString(),
     },
   ];
 
@@ -427,7 +524,25 @@ export function createDemoStore() {
       payment_failed_at: null,
     },
   ];
+  reports.push({
+    id: "eeeeeeee-eeee-4eee-8eee-000000000010",
+    listing_id: null,
+    seek_id: null,
+    review_id: "abababab-abab-4bab-8bab-000000000004",
+    visitor_id: "visitante-ejemplo-10",
+    reporter_id: IDS.rosa,
+    reason: "datos",
+    details: "Publica un teléfono y me insulta.",
+    created_at: addDays(0).toISOString(),
+    resolved_at: null,
+    resolved_by: null,
+  });
   const store = { profiles, listings, slots, requests, reports, seeks, stats: [], subscriptions, ...extrasStore() };
+  store.reviews.push(...reviews);
+  store.savedReplies.push(
+    { id: crypto.randomUUID(), owner_id: IDS.marina, title: "Precio y seña", body: "¡Hola! El quincho sale $180.000 el turno mediodía y $220.000 la noche. La seña se paga en persona cuando vienen a verlo.", sort_order: 0, created_at: addDays(-4).toISOString() },
+    { id: crypto.randomUUID(), owner_id: IDS.marina, title: "Cómo llegar", body: "Estamos en Belgrano 75, Villa Tulumaya. Entrá por el portón verde, al fondo.", sort_order: 1, created_at: addDays(-3).toISOString() },
+  );
   store.regrets.push({
     id: crypto.randomUUID(), code: regretCode(1, addDays(-1)), full_name: "Lucía Gómez", contact_email: "lucia@ejemplo.com",
     account_email: "lucia@ejemplo.com", reason: "Me suscribí al plan equivocado.", user_id: null,
@@ -495,6 +610,8 @@ function extrasStore() {
   return {
     regrets: [],
     promoGrants: [],
+    reviews: [],
+    savedReplies: [],
     promoCodes: { LAVALLE5: { plan_id: "pro", days: 15, max_uses: 5, used: 0, enabled: true, expires_at: null } },
   };
 }
@@ -503,9 +620,16 @@ function findProfile(store, id) {
   return store.profiles.find((item) => item.id === id) || null;
 }
 
+function visibleReviews(store, listingId) {
+  return (store.reviews || []).filter((item) => item.listing_id === listingId && item.status === "visible");
+}
+
 export function hydrateListing(store, listing) {
   const owner = findProfile(store, listing.owner_id);
+  const reviews = visibleReviews(store, listing.id);
   return {
+    review_count: reviews.length,
+    rating_avg: averageRating(reviews),
     ...listing,
     amenities: listing.amenities || [],
     photo_urls: listing.photo_urls || [],
@@ -822,6 +946,16 @@ export function adminReports(store) {
 }
 
 function decorateReport(store, report) {
+  if (report.review_id) {
+    const review = (store.reviews || []).find((item) => item.id === report.review_id);
+    return {
+      ...report,
+      subject_type: "review",
+      subject_title: review ? `Reseña: ${review.comment}` : "Reseña",
+      subject_status: review?.status || "",
+      subject_href: review ? `#/aviso/${review.listing_id}` : "#/admin",
+    };
+  }
   const listing = report.listing_id ? store.listings.find((item) => item.id === report.listing_id) : null;
   const seek = report.seek_id ? store.seeks.find((item) => item.id === report.seek_id) : null;
   return {
@@ -873,10 +1007,7 @@ export function addSeek(store, ownerId, input) {
   assertProfileReady(person);
   const active = store.seeks.filter((item) => item.owner_id === ownerId && item.status === "active" && new Date(item.expires_at) > new Date());
   if (active.length >= MAX_SEEKS) throw new Error("Ya tenés varias búsquedas activas. Renová o borrá una.");
-  const type = input.type || "cualquiera";
-  if (!["casa", "departamento", "local", "terreno", "quincho", "salon", "cualquiera"].includes(type)) {
-    throw new Error("Elegí qué estás buscando");
-  }
+  const { type, people, wanted_date } = validateSeekFields(input);
   if (input.district) assertDistrict(input.district);
   const note = String(input.note || "").trim();
   if (note.length < 10) throw new Error("Contá en una frase qué necesitás");
@@ -889,6 +1020,8 @@ export function addSeek(store, ownerId, input) {
     district: input.district || null,
     budget_ars: budget,
     note,
+    people,
+    wanted_date,
     status: "active",
     created_at: new Date().toISOString(),
     expires_at: plusDaysISO(60),
@@ -1222,4 +1355,144 @@ export function redeemCode(store, userId, email, code) {
   profile.max_listings = pro.maxListings;
   profile.booking_enabled = true;
   return grant;
+}
+
+// ---------------------------------------------------------------------------
+// Reseñas (mismas reglas que migration-resenas.sql)
+// ---------------------------------------------------------------------------
+
+function reviewView(store, review) {
+  const author = findProfile(store, review.author_id);
+  const listing = store.listings.find((item) => item.id === review.listing_id);
+  return { ...review, owner_id: listing?.owner_id || null, author_name: shortName(author?.full_name) };
+}
+
+export function listReviews(store, listingId) {
+  return visibleReviews(store, listingId)
+    .map((item) => reviewView(store, item))
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+}
+
+export function myReview(store, userId, listingId) {
+  const found = (store.reviews || []).find((item) => item.listing_id === listingId && item.author_id === userId && item.status !== "deleted");
+  return found ? reviewView(store, found) : null;
+}
+
+export function addReview(store, userId, listingId, input) {
+  if (!userId) throw new Error("Entrá con tu cuenta para dejar una reseña");
+  const { rating, comment } = validateReview(input);
+  const listing = store.listings.find((item) => item.id === listingId);
+  if (!listing || !["active", "rented"].includes(listing.status)) throw new Error("Ese aviso no está disponible");
+  if (listing.owner_id === userId) throw new Error("No podés dejar una reseña en tu propio aviso");
+  const person = findProfile(store, userId);
+  if (!person?.full_name || person.full_name.trim().length < 2) throw new Error("Completá tu nombre en «Yo» antes de dejar una reseña");
+  if (myReview(store, userId, listingId)) throw new Error("Ya dejaste una reseña en este aviso");
+  const review = {
+    id: crypto.randomUUID(), listing_id: listingId, author_id: userId, rating, comment, reply: null, replied_at: null,
+    status: "visible", hidden_reason: null, created_at: new Date().toISOString(),
+  };
+  store.reviews.push(review);
+  return reviewView(store, review);
+}
+
+export function replyReview(store, userId, reviewId, text) {
+  const review = (store.reviews || []).find((item) => item.id === reviewId);
+  const listing = review && store.listings.find((item) => item.id === review.listing_id);
+  if (!review || !listing || listing.owner_id !== userId) throw new Error("No autorizado");
+  if (review.reply) throw new Error("Ya contestaste esta reseña");
+  review.reply = validateReply(text);
+  review.replied_at = new Date().toISOString();
+  return reviewView(store, review);
+}
+
+export function deleteReview(store, userId, reviewId) {
+  const review = (store.reviews || []).find((item) => item.id === reviewId);
+  if (!review || review.author_id !== userId) throw new Error("No autorizado");
+  review.status = "deleted";
+}
+
+export function addReviewReport(store, reviewId, visitorId, reason, details, { reporterId = null } = {}) {
+  assertReportReason(reason);
+  if (!canReportAgain(store.reports, visitorId)) throw new Error("Llegaste al límite de denuncias por hoy. Probá mañana.");
+  const review = (store.reviews || []).find((item) => item.id === reviewId && item.status !== "deleted");
+  if (!review) throw new Error("Esa reseña no está");
+  if (reporterId && review.author_id === reporterId) throw new Error("No se pudo denunciar esta reseña. Si es tuya, la podés borrar.");
+  const dup = store.reports.some((item) => item.review_id === reviewId && (item.visitor_id === visitorId || (reporterId && item.reporter_id === reporterId)));
+  if (dup) throw new Error("Ya denunciaste esta reseña. Gracias.");
+  store.reports.push({
+    id: crypto.randomUUID(), listing_id: null, seek_id: null, review_id: reviewId, visitor_id: visitorId,
+    reporter_id: reporterId || null, reason, details: clipReportDetails(details), created_at: new Date().toISOString(),
+    resolved_at: null, resolved_by: null,
+  });
+  const counted = new Set(store.reports
+    .filter((item) => item.review_id === reviewId && !item.resolved_at && item.reporter_id && item.reporter_id !== review.author_id)
+    .map((item) => item.reporter_id)).size;
+  if (counted >= 3 && review.status === "visible") {
+    review.status = "hidden";
+    review.hidden_reason = "reports";
+  }
+}
+
+/** Para moderación: reseñas ocultas o con denuncias abiertas. */
+export function adminReviews(store) {
+  return (store.reviews || [])
+    .filter((item) => item.status !== "deleted")
+    .map((item) => {
+      const open = store.reports.filter((report) => report.review_id === item.id && !report.resolved_at);
+      const listing = store.listings.find((row) => row.id === item.listing_id);
+      return { ...reviewView(store, item), author_full_name: findProfile(store, item.author_id)?.full_name || "", listing_title: listing?.title || "", report_count: open.length, reports: open };
+    })
+    .filter((item) => item.status === "hidden" || item.report_count > 0)
+    .sort((a, b) => Number(b.status === "hidden") - Number(a.status === "hidden") || b.report_count - a.report_count);
+}
+
+export function adminSetReviewStatus(store, reviewId, status) {
+  const review = (store.reviews || []).find((item) => item.id === reviewId);
+  if (!review) throw new Error("Esa reseña no está");
+  if (!["visible", "hidden", "deleted"].includes(status)) throw new Error("Estado inválido");
+  review.status = status;
+  review.hidden_reason = status === "hidden" ? "admin" : null;
+}
+
+// ---------------------------------------------------------------------------
+// Respuestas guardadas (Pro, hasta 5)
+// ---------------------------------------------------------------------------
+
+export function listSavedReplies(store, userId) {
+  return (store.savedReplies || [])
+    .filter((item) => item.owner_id === userId)
+    .sort((a, b) => a.sort_order - b.sort_order || new Date(a.created_at) - new Date(b.created_at));
+}
+
+export function saveSavedReply(store, userId, { id, title, body }) {
+  const person = findProfile(store, userId);
+  if (!hasFeature(person, "savedReplies")) throw new Error("Las respuestas guardadas vienen con el plan Pro");
+  const clean = validateSavedReply({ title, body });
+  if (id) {
+    const row = store.savedReplies.find((item) => item.id === id && item.owner_id === userId);
+    if (!row) throw new Error("Esa respuesta no está");
+    Object.assign(row, clean);
+    return row;
+  }
+  const mine = listSavedReplies(store, userId);
+  if (mine.length >= MAX_SAVED_REPLIES) throw new Error(`Podés guardar hasta ${MAX_SAVED_REPLIES} respuestas. Borrá o editá una.`);
+  const row = { id: crypto.randomUUID(), owner_id: userId, ...clean, sort_order: mine.length, created_at: new Date().toISOString() };
+  store.savedReplies.push(row);
+  return row;
+}
+
+export function deleteSavedReply(store, userId, id) {
+  const index = store.savedReplies.findIndex((item) => item.id === id && item.owner_id === userId);
+  if (index < 0) throw new Error("Esa respuesta no está");
+  store.savedReplies.splice(index, 1);
+}
+
+export function validateSavedReply({ title, body }) {
+  const t = String(title || "").trim();
+  const b = String(body || "").trim();
+  if (!t) throw new Error("Poné un título corto, por ejemplo «Precio y seña»");
+  if (t.length > 40) throw new Error("El título va hasta 40 letras");
+  if (!b) throw new Error("Escribí el mensaje");
+  if (b.length > 1000) throw new Error("El mensaje va hasta 1000 letras");
+  return { title: t, body: b };
 }

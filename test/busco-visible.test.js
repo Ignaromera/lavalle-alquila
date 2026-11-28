@@ -94,7 +94,7 @@ test("seekDefaultsFromParams lee tipo, distrito y presupuesto, y descarta valore
   );
   assert.deepEqual(
     seekDefaultsFromParams(new URLSearchParams("tipo=ovni&distrito=Madrid&presupuesto=250000")),
-    { type: "cualquiera", district: "", budget: "250000" },
+    { type: "", district: "", budget: "250000" },
   );
   assert.equal(seekNewHref({}), "#/busco/nuevo");
   assert.equal(

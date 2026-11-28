@@ -3,6 +3,7 @@ import {
   getListing,
   isDemo,
   isPasswordRecovery,
+  listSavedReplies,
   listSlots,
   myBookingRequests,
   myListings,
@@ -27,11 +28,12 @@ import { bindSeekActions, seekOwnerCard } from "./seeks.js";
 import { confirmWaText, esc, formatDay, formatWhen, givenName, priceLabel, shiftLabel, typeLabel, waLink } from "../format.js";
 import { isVenue } from "../geo.js";
 import { bindTurnero, calFor, turneroHtml } from "../turnero-ui.js";
-import { activeCount, canFeature, featuredCount, featuredSlots, longDate, planNote, planOf } from "../plans.js";
+import { activeCount, canFeature, featuredCount, featuredSlots, hasFeature, longDate, planNote, planOf } from "../plans.js";
 import { canShowCodeBox, promoStatus } from "../promo.js";
 import { recentDays } from "../stats.js";
 import { statsPanelHtml } from "../stats-ui.js";
 import { toast } from "../toast.js";
+import { bindPosterButtons, bindSavedReplies, posterButtonHtml, proToolsUpsellHtml, quickRepliesHtml, savedRepliesHtml } from "../pro-tools-ui.js";
 
 function canModerate(session) {
   if (isDemo()) return true;
@@ -62,12 +64,16 @@ export async function renderAccount(view, route, session) {
     return;
   }
 
-  const [listings, seeks, requests, stats, grant] = await Promise.all([myListings(), mySeeks(), myBookingRequests(), myStats(), myPromoGrant().catch(() => null)]);
+  const pro = hasFeature(session.profile, "savedReplies");
+  const [listings, seeks, requests, stats, grant, replies] = await Promise.all([
+    myListings(), mySeeks(), myBookingRequests(), myStats(), myPromoGrant().catch(() => null),
+    pro ? listSavedReplies().catch(() => []) : [],
+  ]);
   const plan = planOf(session.profile);
   const turnero = session.profile.booking_enabled || plan.turnero;
   const note = planNote(session.profile, activeCount(listings));
   const slots = featuredSlots(session.profile);
-  const ctx = { slots, profile: session.profile, listings };
+  const ctx = { slots, profile: session.profile, listings, replies };
   const showStats = plan.stats || !config.billingLive;
   view.innerHTML = `
     <section class="page-head">
@@ -100,8 +106,9 @@ export async function renderAccount(view, route, session) {
     </div>
     <h2>Pedidos del turnero</h2>
     <div class="stack" data-testid="booking-requests">
-      ${requests.length ? requests.map(requestCard).join("") : `<p class="muted">Cuando alguien pida un turno, lo vas a ver acá.</p>`}
+      ${requests.length ? requests.map((request) => requestCard(request, replies)).join("") : `<p class="muted">Cuando alguien pida un turno, lo vas a ver acá.</p>`}
     </div>
+    ${pro ? savedRepliesHtml(replies, session.profile) : listings.length ? proToolsUpsellHtml() : ""}
     <h2>Mis búsquedas</h2>
     <p><a href="#/busco/nuevo">Publicar un busco alquiler</a></p>
     <div class="stack">${seeks.length ? seeks.map(seekOwnerCard).join("") : `<p class="muted">No tenés búsquedas publicadas.</p>`}</div>
@@ -126,6 +133,8 @@ export async function renderAccount(view, route, session) {
   });
   bindCodeBox(view);
   bindListingActions(view);
+  bindPosterButtons(view, listings);
+  bindSavedReplies(view, replies);
   bindSeekActions(view);
   bindRequestActions(view, session);
   view.querySelectorAll("[data-logout]").forEach((button) => {
@@ -179,13 +188,13 @@ function plansCtaHtml(plan) {
   if (plan.id === "plus") {
     return `<aside class="upsell" data-testid="plans-cta">
       <h2>Pasá a Pro</h2>
-      <p>Publicá sin tope, destacá hasta 2 avisos y sumá el turnero para quinchos y salones.</p>
+      <p>Publicá sin tope, destacá hasta 2 avisos, sumá el turnero y recibí alertas cuando alguien busca lo que ofrecés.</p>
       <p><a class="btn btn-small btn-primary" href="#/planes">Ver el plan Pro</a></p>
     </aside>`;
   }
   return `<aside class="upsell" data-testid="plans-cta">
     <h2>Pasá a Plus o Pro</h2>
-    <p>Publicá más avisos, mirá las visitas de cada uno y, con Pro, destacá avisos y usá el turnero.</p>
+    <p>Publicá más avisos, mirá las visitas de cada uno y, con Pro, destacá avisos, usá el turnero y recibí alertas de búsqueda.</p>
     <p><a class="btn btn-small btn-primary" href="#/planes">Ver planes</a></p>
   </aside>`;
 }
@@ -214,6 +223,7 @@ function ownerCard(listing, ctx = { slots: 0, profile: null, listings: [] }) {
       ${listing.status === "rented" ? `<button type="button" class="btn btn-small" data-status="active" data-id="${esc(listing.id)}">Volver a publicar</button>` : ""}
       ${venue && listing.booking_enabled ? `<a class="btn btn-small" href="#/turnero/${esc(listing.id)}">Turnero</a>` : ""}
       ${featureButton(listing, ctx)}
+      ${posterButtonHtml(listing, ctx.profile)}
       <button type="button" class="btn btn-small btn-danger" data-status="deleted" data-id="${esc(listing.id)}">Eliminar</button>
     </div>
   </article>`;
@@ -227,7 +237,7 @@ function featureButton(listing, ctx) {
   return `<button type="button" class="btn btn-small" data-feature="${esc(listing.id)}" data-on="1"${check.ok ? "" : " disabled"}>${check.ok ? "Destacar" : "Destacados completos"}</button>`;
 }
 
-function requestCard(request) {
+function requestCard(request, replies = []) {
   const when = request.slot_date ? `${formatDay(request.slot_date)} · ${shiftLabel(request.shift)}` : "";
   return `<article class="owner-card">
     <p class="eyebrow">${esc(request.listing_title || "Reserva")} · ${esc(request.status === "pending" ? "Pendiente" : request.status === "confirmed" ? "Confirmado" : "Rechazado")}</p>
@@ -238,6 +248,7 @@ function requestCard(request) {
       <button type="button" class="btn btn-small btn-wa" data-confirm="${esc(request.id)}" data-phone="${esc(request.requester_whatsapp)}" data-name="${esc(request.requester_name)}" data-title="${esc(request.listing_title)}" data-date="${esc(request.slot_date)}" data-shift="${esc(request.shift)}" data-guests="${esc(request.guests)}">Confirmar y abrir WhatsApp</button>
       <button type="button" class="btn btn-small btn-ghost" data-reject="${esc(request.id)}">Rechazar</button>
     </div>` : ""}
+    ${quickRepliesHtml(replies, request.requester_whatsapp)}
   </article>`;
 }
 

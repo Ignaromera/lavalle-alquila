@@ -238,7 +238,7 @@ test("el formulario de denuncia trae los motivos pedidos", async () => {
   const view = document.createElement("div");
   document.body.append(view);
   await renderDetail(view, { parts: ["aviso", LISTING_ID], params: new URLSearchParams() }, null);
-  const options = [...view.querySelectorAll("[name=reason] option")].map((item) => [item.value, item.textContent]);
+  const options = [...view.querySelectorAll("[data-report-form] [name=reason] option")].map((item) => [item.value, item.textContent]);
   assert.deepEqual(options, [
     ["estafa", "Estafa o fraude"],
     ["falso_alquilado", "Aviso falso o ya alquilado"],

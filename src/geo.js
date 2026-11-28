@@ -53,6 +53,7 @@ export const DISTRICT_NAMES = DISTRICTS.map((d) => d.name);
 export const HOUSING_TYPES = [
   { id: "casa", label: "Casa" },
   { id: "departamento", label: "Departamento" },
+  { id: "cabana", label: "Cabaña" },
   { id: "local", label: "Local" },
   { id: "terreno", label: "Terreno" },
 ];
@@ -71,6 +72,9 @@ export const AMENITIES = [
 ];
 
 export const AMENITY_IDS = AMENITIES.map((a) => a.id);
+
+/** Todos los tipos, para «Busco» (viviendas + quinchos y salones). */
+export const ALL_TYPES = [...HOUSING_TYPES, ...VENUE_TYPES];
 
 export function isVenue(type) {
   return type === "quincho" || type === "salon";

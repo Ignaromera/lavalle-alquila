@@ -1,4 +1,6 @@
-import { getAdvertiser, getListing, isDemo, listSlots, maybeTrackView, photoUrl, reportListing, requestBooking, trackStat } from "../api.js";
+import { getAdvertiser, getListing, isDemo, listReviews, listSlots, maybeTrackView, myReview as loadMyReview, photoUrl, reportListing, requestBooking, trackStat } from "../api.js";
+import { bindReviews, reviewsSectionHtml } from "../reviews-ui.js";
+import { averageRating, ratingSummaryHtml } from "../reviews.js";
 import { render } from "../bus.js";
 import { upsellHtml } from "../cards.js";
 import { demoNoticeHtml } from "../demo-ui.js";
@@ -31,7 +33,13 @@ export async function renderDetail(view, route, session) {
   }
   if (isPublicListing(listing)) listingCount = Math.max(listingCount, 1);
   const venue = isVenue(listing.type);
-  const slots = venue && listing.booking_enabled ? await listSlots(listing.id) : [];
+  const [slots, reviews, myReview] = await Promise.all([
+    venue && listing.booking_enabled ? listSlots(listing.id) : [],
+    listReviews(listing.id).catch(() => []),
+    session && !mine ? loadMyReview(listing.id).catch(() => null) : null,
+  ]);
+  if (!listing.review_count && reviews.length) listing.review_count = reviews.length;
+  if (listing.rating_avg == null && reviews.length) listing.rating_avg = averageRating(reviews);
   const photos = listing.photo_urls || [];
   const shareUrl = listingUrl(listing.id);
   const shareText = `${listing.title} · ${listing.district} · ${priceLabel(listing)}`;
@@ -65,6 +73,7 @@ export async function renderDetail(view, route, session) {
       <p class="eyebrow">${esc(listing.district)}</p>
       <h1 tabindex="-1">${esc(listing.title)}</h1>
       <p class="price price-lg">${priceHtml(listing)}</p>
+      ${listing.review_count ? `<p class="detail-rating"><a href="#/aviso/${esc(listing.id)}" data-scroll-reviews>${ratingSummaryHtml(listing.review_count, listing.rating_avg)}</a></p>` : ""}
       <p class="owner">${ownerLine(listing, listingCount)}</p>
       <div class="row"><button type="button" class="btn btn-ghost" data-share data-testid="share">${icon("share")} Compartir</button></div>
       <div class="chips">
@@ -87,6 +96,7 @@ export async function renderDetail(view, route, session) {
       <div class="row map-actions">
         <a class="btn btn-primary btn-block" data-testid="directions" target="_blank" rel="noopener noreferrer" href="${esc(mapsDirectionsUrl(listing.lat, listing.lng))}">${icon("nav")} Cómo llegar en Google Maps</a>
       </div>
+      ${reviewsSectionHtml({ listing, reviews, session, mine, myReview })}
       <aside class="safety">
         <h2>Antes de pagar, mirá</h2>
         <ul>
@@ -105,6 +115,11 @@ export async function renderDetail(view, route, session) {
     </article>`;
 
   bindGallery(view, photos.length);
+  bindReviews(view, { listing });
+  view.querySelector("[data-scroll-reviews]")?.addEventListener("click", (event) => {
+    event.preventDefault();
+    view.querySelector("#resenas")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
   bindShare(view, {
     title: listing.title,
     text: shareText,

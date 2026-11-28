@@ -6,7 +6,7 @@ import { legalLinksHtml, sessionEmail } from "./auth-ui.js";
 const PLAN_EXTRA = {
   free: "Para empezar, sin tarjeta.",
   plus: "Para quien alquila varias propiedades.",
-  pro: "Para vivir de alquilar: sin tope y con turnero.",
+  pro: "Para vivir de alquilar: sin tope, con turnero, alertas y más.",
 };
 
 function priceBlock(id, interval) {

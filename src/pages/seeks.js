@@ -4,19 +4,16 @@ import { districtOptions, seekCard } from "../cards.js";
 import { demoNoticeHtml } from "../demo-ui.js";
 import { authBoxHtml, bindAuth, demoLoginsHtml } from "./auth-ui.js";
 import { DEMO_LOGIN } from "../api.js";
-import { esc, formatArs, formatWhen, parseMoney, seekWaText, typeLabel, waLink } from "../format.js";
-import { DISTRICT_NAMES, HOUSING_TYPES, VENUE_TYPES } from "../geo.js";
+import { esc, formatArs, formatWhen, isoDay, parseMoney, seekWaText, typeLabel, typeWithArticle, waLink } from "../format.js";
+import { DISTRICT_NAMES, isVenue } from "../geo.js";
+import { SEEK_TYPES, filterSeeks, seekDetails } from "../seek-fields.js";
 import { setPageMeta } from "../meta.js";
 import { bindShare, seekUrl, shareFallbackHtml } from "../share.js";
 import { bindReportSheet, reportSheetHtml } from "../reports.js";
 import { toast } from "../toast.js";
 
 
-const SEEK_TYPE_IDS = new Set([
-  "cualquiera",
-  ...HOUSING_TYPES.map((type) => type.id),
-  ...VENUE_TYPES.map((type) => type.id),
-]);
+const SEEK_TYPE_IDS = new Set(SEEK_TYPES.map((type) => type.id));
 
 /** Lee tipo, distrito y presupuesto desde la URL de #/busco/nuevo. */
 export function seekDefaultsFromParams(params) {
@@ -24,7 +21,7 @@ export function seekDefaultsFromParams(params) {
   const rawDistrict = String(params?.get?.("distrito") || "");
   const budget = String(params?.get?.("max") || params?.get?.("presupuesto") || "").replace(/\D/g, "");
   return {
-    type: SEEK_TYPE_IDS.has(rawType) ? rawType : "cualquiera",
+    type: SEEK_TYPE_IDS.has(rawType) ? rawType : "",
     district: DISTRICT_NAMES.includes(rawDistrict) ? rawDistrict : "",
     budget,
   };
@@ -42,17 +39,31 @@ export function seekNewHref(filters = {}) {
 }
 
 
-export async function renderSeeks(view) {
-  const seeks = await listSeeks();
+/** Chips para filtrar los pedidos por tipo (#/busco?tipo=quincho). */
+export function seekFilterHtml(active, seeks = []) {
+  const present = new Set(seeks.map((seek) => seek.type));
+  const chip = (id, label) => `<a class="filter-chip${active === id ? " on" : ""}" href="#/busco${id ? `?tipo=${id}` : ""}" data-testid="seek-filter-${id || "todos"}"${active === id ? ' aria-current="true"' : ""}>${esc(label)}</a>`;
+  return `<nav class="filter-chips" aria-label="Filtrar búsquedas por tipo" data-testid="seek-filter">
+    ${chip("", "Todos")}
+    ${SEEK_TYPES.filter((type) => present.has(type.id) || active === type.id).map((type) => chip(type.id, type.label)).join("")}
+  </nav>`;
+}
+
+export async function renderSeeks(view, route) {
+  const all = await listSeeks();
+  const rawType = String(route?.params?.get?.("tipo") || "");
+  const active = SEEK_TYPE_IDS.has(rawType) ? rawType : "";
+  const seeks = filterSeeks(all, active);
   view.innerHTML = `
     <section class="page-head">
       <h1 tabindex="-1">Busco alquiler</h1>
       <p class="lede">Si estás buscando, dejanos el aviso. Quien tenga algo te escribe por WhatsApp.</p>
     </section>
     ${isDemo() ? demoNoticeHtml() : ""}
-    <p><a class="btn btn-primary" href="#/busco/nuevo">Publicar lo que busco</a></p>
+    <p><a class="btn btn-primary" href="${esc(seekNewHref({ type: active }))}">Publicar lo que busco</a></p>
+    ${all.length ? seekFilterHtml(active, all) : ""}
     <div class="stack" data-testid="seeks">
-      ${seeks.length ? seeks.map((seek) => seekCard(seek)).join("") : `<p class="empty">Todavía no hay búsquedas. Sé la primera.</p>`}
+      ${seeks.length ? seeks.map((seek) => seekCard(seek)).join("") : all.length ? `<p class="empty">No hay búsquedas de ${esc(typeLabel(active).toLowerCase())} por ahora. <a href="#/busco">Ver todas</a>.</p>` : `<p class="empty">Todavía no hay búsquedas. Sé la primera.</p>`}
     </div>`;
   view.querySelectorAll("[data-stat=whatsapp]").forEach((link) => {
     link.addEventListener("click", () => trackStat("seek", link.dataset.id, "whatsapp"));
@@ -67,8 +78,9 @@ export async function renderSeek(view, route, session) {
     return;
   }
   const url = seekUrl(seek.id);
-  const title = `Busco ${typeLabel(seek.type).toLowerCase()} en ${seek.district || "Lavalle"}`;
-  const text = `${title}. Hasta ${formatArs(seek.budget_ars)}. ${seek.note}`;
+  const title = `Busco ${typeWithArticle(seek.type)} en ${seek.district || "Lavalle"}`;
+  const details = seekDetails(seek);
+  const text = `${title}. ${details ? `${details}. ` : ""}Hasta ${formatArs(seek.budget_ars)}. ${seek.note}`;
   setPageMeta({ title, description: text.slice(0, 180), url });
   view.innerHTML = `
     <article class="detail" data-testid="seek-detail">
@@ -76,6 +88,7 @@ export async function renderSeek(view, route, session) {
       <p class="eyebrow">${esc(typeLabel(seek.type))}${seek.district ? ` · ${esc(seek.district)}` : " · cualquier distrito"}</p>
       <h1>${esc(title)}</h1>
       <p class="price">${esc(formatArs(seek.budget_ars))}</p>
+      ${details ? `<p class="seek-details" data-testid="seek-details">${esc(details)}</p>` : ""}
       <p>${esc(seek.note)}</p>
       <p class="fine">${esc(seek.owner_name || "Vecino")}${seek.example ? " · ejemplo" : ""}</p>
       <button type="button" class="btn btn-ghost" data-share data-testid="share">Compartir</button>
@@ -116,16 +129,25 @@ export async function renderSeekNew(view, route, session) {
     <form class="stack" data-testid="seek-form">
       ${ready ? "" : `<label class="field">Tu nombre<input name="full_name" required value="${esc(session?.profile.full_name || "")}" /></label>
         <label class="field">WhatsApp<input name="whatsapp" required inputmode="tel" placeholder="2615551234" value="${esc(session?.profile.whatsapp || "")}" /></label>`}
-      <label class="field">Busco
-        <select name="type">
-          <option value="cualquiera"${defaults.type === "cualquiera" ? " selected" : ""}>Cualquier cosa</option>
-          ${[...HOUSING_TYPES, ...VENUE_TYPES].map((type) => `<option value="${type.id}"${defaults.type === type.id ? " selected" : ""}>${type.label}</option>`).join("")}
+      <label class="field">Qué tipo de lugar buscás
+        <select name="type" required data-testid="seek-type">
+          <option value="" disabled${defaults.type ? "" : " selected"}>Elegí uno</option>
+          ${SEEK_TYPES.map((type) => `<option value="${type.id}"${defaults.type === type.id ? " selected" : ""}>${type.label}</option>`).join("")}
         </select>
       </label>
+      <div class="field-row">
+        <label class="field">Cuántas personas <span class="opt" data-people-opt>(opcional)</span>
+          <input name="people" inputmode="numeric" maxlength="4" placeholder="Ej.: 4" data-testid="seek-people" />
+        </label>
+        <label class="field">Para qué fecha <span class="opt">(opcional)</span>
+          <input name="wanted_date" type="date" min="${isoDay(new Date())}" data-testid="seek-date" />
+        </label>
+      </div>
+      <p class="fine" data-people-hint hidden>Para quinchos y salones, decinos cuántos son: así te escriben los que tienen lugar.</p>
       <label class="field">Distrito
         <select name="district">${districtOptions(defaults.district, "Cualquier distrito de Lavalle")}</select>
       </label>
-      <label class="field">Presupuesto por mes
+      <label class="field"><span data-budget-label>Presupuesto por mes</span>
         <input name="budget" inputmode="numeric" required placeholder="400000" value="${esc(defaults.budget)}" />
       </label>
       <label class="field">Nota
@@ -135,6 +157,16 @@ export async function renderSeekNew(view, route, session) {
     </form>`;
   const form = view.querySelector("[data-testid=seek-form]");
   form.elements.type.value = defaults.type;
+  const syncType = () => {
+    const venue = isVenue(form.elements.type.value);
+    form.elements.people.required = venue;
+    view.querySelector("[data-people-opt]").hidden = venue;
+    view.querySelector("[data-people-hint]").hidden = !venue;
+    view.querySelector("[data-budget-label]").textContent = venue ? "Presupuesto por día o turno" : "Presupuesto por mes";
+    form.elements.people.placeholder = venue ? "Ej.: 50" : "Ej.: 4";
+  };
+  form.elements.type.addEventListener("change", syncType);
+  syncType();
   form.elements.district.value = defaults.district;
   if (defaults.budget) form.elements.budget.value = defaults.budget;
   bindAuth(view, () => render());
@@ -157,7 +189,9 @@ export async function renderSeekNew(view, route, session) {
         await saveProfile({ full_name: data.get("full_name"), whatsapp: data.get("whatsapp") });
       }
       await createSeek({
-        type: String(data.get("type")),
+        type: String(data.get("type") || ""),
+        people: String(data.get("people") || ""),
+        wanted_date: String(data.get("wanted_date") || ""),
         district: String(data.get("district") || ""),
         budget_ars: parseMoney(data.get("budget")),
         note: String(data.get("note") || ""),
@@ -174,6 +208,7 @@ export function seekOwnerCard(seek) {
   return `<article class="seek">
     <p class="eyebrow">${esc(typeLabel(seek.type))}${seek.district ? ` · ${esc(seek.district)}` : ""}</p>
     <h2>Hasta ${esc(formatArs(seek.budget_ars))}</h2>
+    ${seekDetails(seek) ? `<p class="seek-details">${esc(seekDetails(seek))}</p>` : ""}
     <p>${esc(seek.note)}</p>
     <p class="fine">${esc(formatWhen(seek.expires_at))}</p>
     <div class="row-actions">

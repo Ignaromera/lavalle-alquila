@@ -102,7 +102,7 @@ export function listingWaText(listing) {
 export function seekWaText(seek) {
   const who = seek.owner_name ? `, ${seek.owner_name}` : "";
   const where = seek.district ? ` en ${seek.district}` : "";
-  const kind = seek.type === "cualquiera" ? "un alquiler" : `un ${labelType(seek.type).toLowerCase()}`;
+  const kind = typeWithArticle(seek.type);
   return `Hola${who}. Vi en Lavalle Alquila que buscás ${kind}${where}. Tengo algo que te puede servir.`;
 }
 
@@ -117,6 +117,7 @@ function labelType(type) {
     {
       casa: "Casa",
       departamento: "Departamento",
+      cabana: "Cabaña",
       local: "Local",
       terreno: "Terreno",
       quincho: "Quincho",
@@ -183,6 +184,13 @@ export function shiftLabel(shift) {
 
 export function typeLabel(type) {
   return labelType(type);
+}
+
+/** «una casa», «un quincho», «una cabaña»; «un alquiler» si no dice el tipo. */
+export function typeWithArticle(type) {
+  const feminine = new Set(["casa", "cabana"]);
+  if (!type || type === "cualquiera" || labelType(type) === "Aviso") return "un alquiler";
+  return `${feminine.has(type) ? "una" : "un"} ${labelType(type).toLowerCase()}`;
 }
 
 export function amenityLabel(id) {

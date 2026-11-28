@@ -135,3 +135,38 @@ test("código de regalo: mail con los días y la fecha de fin", async () => {
   assert.match(sent[0].body.html, /gratis por 15 días, hasta el <strong>12 de diciembre de 2026<\/strong>/);
   assert.equal(/\{\{/.test(sent[0].body.html), false);
 });
+
+test("alerta de búsqueda (Pro): mail al dueño con el pedido y botón de WhatsApp a quien busca", async () => {
+  const handler = await loadFunction();
+  const seek = "5b3c9a2e-1d4f-4c6b-9e8a-7f6d5c4b3a21";
+  const listing = "d39cd325-0ba5-47d6-a6b8-9b1913cfb4ff";
+  let { res, sent } = await send(handler, {
+    type: "seek_alert", user_id: "11111111-1111-4111-8111-111111111111", seek_id: seek, listing_id: listing,
+    listing_title: "Quincho Los Álamos", seek_type: "quincho", district: "", people: 50, wanted_date: "2026-12-20",
+    budget: 250000, note: "Cumple de 15 <b>con DJ</b>", seeker_name: "Julián Gómez", seeker_whatsapp: "2615550188",
+  });
+  assert.equal(res.status, 200);
+  assert.deepEqual(sent[0].body.to, ["ana@example.com"]);
+  assert.equal(sent[0].body.subject, "Alguien busca un quincho en Lavalle");
+  const html = sent[0].body.html;
+  assert.match(html, /¡Hola, Ana!/);
+  assert.match(html, /Quincho Los Álamos/);
+  assert.match(html, /<strong>Personas:<\/strong> 50/);
+  assert.match(html, /20 de diciembre de 2026/);
+  assert.match(html, /cualquier distrito de Lavalle/);
+  assert.match(html, /hasta \$250\.000/);
+  assert.match(html, /Cumple de 15 &lt;b&gt;con DJ&lt;\/b&gt;/);
+  assert.match(html, /https:\/\/wa\.me\/5492615550188\?text=Hola%20Juli%C3%A1n/);
+  assert.match(html, /Escribir por WhatsApp/);
+  assert.match(html, new RegExp(`#/busco/${seek}`));
+  assert.equal(/\{\{/.test(html), false);
+
+  ({ res, sent } = await send(handler, { type: "seek_alert", seek_id: seek, seek_type: "cabana", seeker_whatsapp: "" }));
+  assert.equal(res.status, 200);
+  assert.equal(sent[0].body.subject, "Alguien busca una cabaña en Lavalle");
+  assert.match(sent[0].body.html, /Ver el pedido/, "sin WhatsApp, el botón lleva al pedido");
+  assert.equal(/\{\{/.test(sent[0].body.html), false);
+
+  ({ res } = await send(handler, { type: "seek_alert", seek_id: "nada", seek_type: "quincho" }));
+  assert.equal(res.status, 400);
+});

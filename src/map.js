@@ -3,6 +3,7 @@ import { CENTER, LAVALLE_LATLNG } from "./geo.js";
 const COLORS = {
   casa: "#c34b0b",
   departamento: "#323232",
+  cabana: "#5a7d2a",
   local: "#fc6f20",
   terreno: "#b8860b",
   quincho: "#9e2b25",

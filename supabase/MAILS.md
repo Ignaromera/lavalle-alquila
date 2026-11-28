@@ -50,3 +50,8 @@ Reenviar la bienvenida a mano (SQL Editor): `select private.avisar_mail(jsonb_bu
 
 - `migration-promo-pro.sql`: tablas `promo_codes` y `promo_grants`, `public.canjear_codigo(code)` y el vencimiento en `private.vencer_promos()` (corre dentro de `vencer_suscripciones`).
 - Al canjear se manda `promo_started` → `emails/14-pro-de-regalo.html` («Tenés Pro de regalo por 15 días»). Al vencer se reusa `subscription_ended` («Volviste al plan Gratis»).
+
+## Alerta de búsqueda (Pro)
+- Cuando alguien publica un «Busco» con tipo concreto, el trigger `private.trg_alerta_busqueda` (migration-pro-extras.sql) busca avisos activos del mismo tipo, de cuentas Pro, que no sean de quien busca y con capacidad suficiente (si el aviso la tiene).
+- Manda `seek_alert` → `emails/15-alerta-busqueda.html` («Alguien busca … en Lavalle»), con botón a WhatsApp de quien busca (o a la búsqueda si no hay número).
+- Un mail por dueño por búsqueda (tabla `seek_alerts`), hasta 10 dueños por búsqueda. Las búsquedas viejas «cualquiera» no disparan alertas.

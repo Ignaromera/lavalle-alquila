@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   GRACE_DAYS, PLANS, UNLIMITED, accessUntil, activeCount, canFeature, canPublishMore, featuredCount, formatArs, isUnlimited, limitLabel,
-  listingsToExpire, listingsToUnfeature, pickSubscription, planFeatures, planId, planNote, priceFor, priceLine, renewalDate, subscriptionState,
+  listingsToExpire, listingsToUnfeature, pickSubscription, planFeatures, hasFeature, MAX_SAVED_REPLIES, planId, planNote, priceFor, priceLine, renewalDate, subscriptionState,
   usageLabel, yearlySavings, hasYearly, intervalFor,
 } from "../src/plans.js";
 import { addListing, createDemoStore, IDS, setFeatured, subscriptionFor, cancelSubscription } from "../src/demo-store.js";
@@ -82,7 +82,7 @@ test("textos de límite: singular, plural e ilimitado", () => {
   assert.deepEqual(planNote({ plan: "free", max_listings: 1 }, 1).text, "usás 1 de 1 aviso activo.");
   assert.match(planNote({ plan: "free", max_listings: 1 }, 0).cta, /Plus o Pro/);
   assert.match(planNote({ plan: "plus", max_listings: 3 }, 2).cta, /Pro/);
-  assert.equal(planNote({ plan: "pro", max_listings: UNLIMITED }, 9).text, "avisos ilimitados, turnero y destacados.");
+  assert.equal(planNote({ plan: "pro", max_listings: UNLIMITED }, 9).text, "avisos ilimitados, turnero, destacados, alertas de búsqueda, cartel con QR y respuestas guardadas.");
   assert.equal(planNote({ plan: "pro", max_listings: UNLIMITED }, 9).cta, "");
 });
 
@@ -93,6 +93,20 @@ test("beneficios por plan", () => {
   assert.match(pro, /Avisos ilimitados/);
   assert.match(pro, /Turnero/);
   assert.match(pro, /2 avisos destacados/);
+  assert.match(pro, /Alertas por mail cuando alguien busca/);
+  assert.match(pro, /Cartel con QR/);
+  assert.match(pro, /Respuestas guardadas para WhatsApp \(hasta 5\)/);
+  assert.doesNotMatch(planFeatures("plus").join("|"), /Alertas|QR|Respuestas/);
+});
+
+test("beneficios Pro nuevos: solo el Pro tiene alertas, cartel y respuestas guardadas", () => {
+  for (const feature of ["searchAlerts", "qrPoster", "savedReplies"]) {
+    assert.equal(hasFeature({ plan: "pro" }, feature), true, feature);
+    assert.equal(hasFeature({ plan: "plus" }, feature), false, feature);
+    assert.equal(hasFeature({ plan: "free" }, feature), false, feature);
+    assert.equal(hasFeature(null, feature), false, feature);
+  }
+  assert.equal(MAX_SAVED_REPLIES, 5);
 });
 
 test("destacados: según el plan, activos y con lugar", () => {

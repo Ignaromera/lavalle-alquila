@@ -84,7 +84,7 @@ export async function renderPublish(view, route, session, hooks = {}) {
       <label class="field" data-price ${kind === "venue" ? "hidden" : ""}>Precio por mes, en pesos
         <input name="price" inputmode="numeric" placeholder="450000" value="${existing && !isVenue(existing.type) ? esc(existing.price_ars) : ""}" />
       </label>
-      <p class="fine" data-month ${kind === "venue" ? "hidden" : ""}>El precio de casas, departamentos, locales y terrenos es por mes.</p>
+      <p class="fine" data-month ${kind === "venue" ? "hidden" : ""}>El precio de casas, departamentos, cabañas, locales y terrenos es por mes.</p>
       <label class="field">Distrito
         <select name="district">${districtOptions(existing?.district || "", "Elegí un distrito")}</select>
       </label>

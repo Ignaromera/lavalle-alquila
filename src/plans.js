@@ -20,6 +20,9 @@ export const PLANS = {
     featuredSlots: 0,
     stats: false,
     turnero: false,
+    searchAlerts: false,
+    qrPoster: false,
+    savedReplies: false,
     monthly: 0,
     yearly: 0,
   },
@@ -31,6 +34,9 @@ export const PLANS = {
     featuredSlots: 0,
     stats: true,
     turnero: false,
+    searchAlerts: false,
+    qrPoster: false,
+    savedReplies: false,
     monthly: 6900,
     yearly: 0, // sin plan anual: solo el Pro lo tiene (decisión de Ignacio)
   },
@@ -42,6 +48,9 @@ export const PLANS = {
     featuredSlots: 2,
     stats: true,
     turnero: true,
+    searchAlerts: true,
+    qrPoster: true,
+    savedReplies: true,
     monthly: 14900,
     yearly: 100000,
   },
@@ -224,6 +233,14 @@ export function renewalDate(sub) {
   return longDate(new Date(sub.access_until).getTime() - GRACE_DAYS * DAY);
 }
 
+/** Máximo de respuestas guardadas por cuenta Pro (mismo número que migration-pro-extras.sql). */
+export const MAX_SAVED_REPLIES = 5;
+
+/** ¿La cuenta tiene este beneficio? (searchAlerts, qrPoster, savedReplies, turnero, stats). */
+export function hasFeature(profile, feature) {
+  return !!planOf(profile)[feature];
+}
+
 /** Lista de beneficios para la pantalla de planes. */
 export function planFeatures(id) {
   const p = PLANS[planId(id)];
@@ -232,6 +249,9 @@ export function planFeatures(id) {
   if (p.stats) list.push("Estadísticas: visitas, compartidos y WhatsApp");
   if (p.turnero) list.push("Turnero para quinchos y salones");
   if (p.featuredSlots) list.push(`${p.featuredSlots} avisos destacados: salen primero en las listas`);
+  if (p.searchAlerts) list.push("Alertas por mail cuando alguien busca lo que ofrecés");
+  if (p.qrPoster) list.push("Cartel con QR para imprimir y pegar en el lugar");
+  if (p.savedReplies) list.push("Respuestas guardadas para WhatsApp (hasta 5)");
   return list;
 }
 
@@ -246,7 +266,7 @@ export function planNote(profile, used) {
   const max = profile?.max_listings ?? p.maxListings;
   const n = Number(used) || 0;
   if (p.id === "pro" || isUnlimited(max)) {
-    return { plan: p, text: `avisos ilimitados${p.id === "pro" ? ", turnero y destacados" : ""}.`, cta: "" };
+    return { plan: p, text: `avisos ilimitados${p.id === "pro" ? ", turnero, destacados, alertas de búsqueda, cartel con QR y respuestas guardadas" : ""}.`, cta: "" };
   }
   const usage = used == null ? limitLabel(max) : `usás ${n} de ${Number(max)} aviso${Number(max) === 1 ? "" : "s"} activo${Number(max) === 1 ? "" : "s"}`;
   return { plan: p, text: `${usage}.`, cta: p.id === "free" ? "Con Plus o Pro publicás más." : "Con Pro publicás todos los que quieras." };

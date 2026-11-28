@@ -18,9 +18,10 @@ test("los avisos de ejemplo caen dentro de Lavalle", () => {
   }
 });
 
-test("el inicio muestra 6 alquileres y el destacado primero", () => {
+test("el inicio muestra 7 alquileres (con la cabaña) y el destacado primero", () => {
   const rows = publicListings(createDemoStore(), { kind: "housing" });
-  assert.equal(rows.length, 6);
+  assert.equal(rows.length, 7);
+  assert.ok(rows.some((row) => row.type === "cabana"), "hay una cabaña de ejemplo");
   assert.equal(rows[0].id, IDS.casaTulumaya);
   assert.equal(rows.every((row) => row.example), true);
 });

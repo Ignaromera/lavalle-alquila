@@ -1,6 +1,8 @@
 import { photoUrl } from "./api.js";
 import { isNewListing } from "./filter.js";
 import { amenityLabel, esc, formatArs, priceLabel, seekWaText, typeLabel, waLink } from "./format.js";
+import { seekDetails } from "./seek-fields.js";
+import { ratingSummaryHtml } from "./reviews.js";
 import { DISTRICTS, isVenue } from "./geo.js";
 
 export function districtOptions(selected, anyLabel = "Todos los distritos") {
@@ -39,6 +41,7 @@ export function listingCard(listing) {
       </div>
     </div>
     <div class="card-body">
+      ${listing.review_count ? `<p class="card-rating">${ratingSummaryHtml(listing.review_count, listing.rating_avg, { compact: true })}</p>` : ""}
       <p class="reqs">${esc(listing.requirements || "")}</p>
       <div class="chips">${chips.map((chip) => `<span class="chip">${esc(chip)}</span>`).join("")}</div>
     </div>
@@ -57,6 +60,7 @@ export function seekCard(seek, { hideOwner = false } = {}) {
   return `<article class="seek" data-testid="seek-card">
     <p class="eyebrow">${esc(typeLabel(seek.type))}${seek.district ? ` · ${esc(seek.district)}` : " · cualquier distrito"}</p>
     <h2><a href="#/busco/${esc(seek.id)}">Hasta ${esc(formatArs(seek.budget_ars))}</a></h2>
+    ${seekDetails(seek) ? `<p class="seek-details" data-testid="seek-details">${esc(seekDetails(seek))}</p>` : ""}
     <p>${esc(seek.note)}</p>
     ${hideOwner ? "" : `<p class="fine">${esc(seek.owner_name || "Vecino")}${seek.example ? " · ejemplo" : ""}</p>`}
     <div class="row-actions">

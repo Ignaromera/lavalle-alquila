@@ -16,6 +16,7 @@ const FAQ = [
   ["¿Verifican los avisos o a los dueños?", "No verificamos identidad ni propiedades. Por eso te recomendamos ver el lugar antes de pagar cualquier seña y denunciar lo que te parezca raro."],
   ["¿Qué pasa cuando vence un aviso?", "Los avisos duran 60 días. Antes de que venzan los podés renovar desde «Yo». Si vence, deja de mostrarse pero no se borra: lo renovás cuando quieras."],
   ["¿Cómo cancelo un plan pago?", "Desde «Mi suscripción», cuando quieras. El plan sigue hasta el final del período que pagaste y después pasás al plan Gratis. Si contrataste hace menos de 10 días, podés usar el Botón de arrepentimiento y te devolvemos todo."],
+  ["¿Puedo borrar una reseña mala de mi aviso?", "No: las reseñas son de quien las escribe. Podés contestarla una vez, con respeto, y si es falsa, tiene insultos o datos personales, denunciala desde el aviso. El equipo la revisa y, si corresponde, la oculta."],
   ["¿Qué hago si veo un aviso sospechoso?", "Tocá «Denunciar» en el aviso. No hace falta tener cuenta. El equipo revisa cada denuncia y puede ocultar o quitar el aviso."],
   ["¿Cómo me contacto con ustedes?", `Escribinos a <a href="mailto:${CONTACT}">${CONTACT}</a>.`],
 ];
@@ -25,17 +26,18 @@ export function howHtml() {
   return `
     <section class="page-head">
       <h1 tabindex="-1">Cómo funciona</h1>
-      <p class="lede">Lavalle Alquila junta en un solo lugar los alquileres de Lavalle, Mendoza: casas, departamentos, locales, terrenos, quinchos y salones. Buscás gratis y hablás directo con el dueño por WhatsApp.</p>
+      <p class="lede">Lavalle Alquila junta en un solo lugar los alquileres de Lavalle, Mendoza: casas, departamentos, cabañas, locales, terrenos, quinchos y salones. Buscás gratis y hablás directo con el dueño por WhatsApp.</p>
     </section>
 
     <section class="how-block" data-testid="how-busca">
       <h2>Si buscás alquiler</h2>
       <ol class="how-steps">
         <li><strong>Entrá y mirá, sin cuenta.</strong> En Inicio están todos los avisos activos. Filtrá por tipo, distrito y precio, o usá el <a href="#/mapa">mapa</a>.</li>
-        <li><strong>Abrí el aviso que te guste.</strong> Vas a ver fotos, precio, requisitos, la ubicación aproximada y cómo llegar.</li>
+        <li><strong>Abrí el aviso que te guste.</strong> Vas a ver fotos, precio, requisitos, la ubicación aproximada, cómo llegar y las reseñas de quienes ya alquilaron.</li>
         <li><strong>Escribile por WhatsApp.</strong> El botón abre un chat directo con quien publicó. Nosotros no intervenimos en la charla ni en el acuerdo.</li>
         <li><strong>¿Quincho o salón?</strong> Algunos tienen turnero: elegís el día o el turno libre y mandás el pedido de reserva.</li>
-        <li><strong>¿No encontrás lo que buscás?</strong> Publicá un <a href="#/busco">«Busco alquiler»</a> y que te escriban los dueños.</li>
+        <li><strong>¿No encontrás lo que buscás?</strong> Publicá un <a href="#/busco">«Busco alquiler»</a>: elegí el tipo de lugar, para cuántas personas y, si querés, la fecha. Te escriben los dueños que tengan algo.</li>
+        <li><strong>Después, dejá tu reseña.</strong> Con tu cuenta, de 1 a 5 estrellas y un comentario. Ayuda a los que vienen atrás.</li>
       </ol>
       <aside class="how-safety">
         <h3>Para alquilar seguro</h3>
@@ -63,6 +65,14 @@ export function howHtml() {
       <p class="fine">Los precios están en pesos argentinos. Los planes pagos se cobran por Mercado Pago y se renuevan solos hasta que los cancelás. <a href="#/planes">Ver los planes</a>.</p>
       <h3>El turnero (plan Pro)</h3>
       <p>Para quinchos y salones: marcás qué días o turnos tenés libres, la gente elige uno y te llega el pedido. Vos lo confirmás o lo rechazás desde «Yo», y el calendario se actualiza solo.</p>
+      <h3>Más herramientas del plan Pro</h3>
+      <ul class="how-pro" data-testid="how-pro">
+        <li><strong>Alertas de búsqueda.</strong> Cuando alguien publica en «Busco» el mismo tipo de lugar que ofrecés (y entra en la capacidad de tu aviso), te llega un mail con el pedido y un botón para escribirle por WhatsApp.</li>
+        <li><strong>Cartel con QR.</strong> Desde «Yo» descargás un PDF con el logo, el nombre del lugar y un código QR a tu aviso, para imprimir y pegar en la puerta o en la vidriera.</li>
+        <li><strong>Respuestas guardadas.</strong> Hasta 5 mensajes armados (precio, seña, cómo llegar) que copiás o abrís en WhatsApp con un toque.</li>
+      </ul>
+      <h3>Reseñas (para todos)</h3>
+      <p>Cualquier persona con cuenta puede dejar una reseña en un aviso: estrellas y un comentario, una sola vez. Quien publica no puede opinar de lo suyo, pero sí contestar cada reseña una vez. Si una reseña es falsa o tiene insultos, cualquiera la puede denunciar y el equipo la revisa.</p>
     </section>
 
     <section class="how-block" data-testid="how-faq">

@@ -2,7 +2,8 @@
 // La llaman los triggers de la base (pg_net) con el header x-webhook-secret.
 // Manda por Resend (API HTTP) los mails de bienvenida, «aviso publicado» y los 4 de suscripción
 // (subscription_started, payment_failed, subscription_cancelled, subscription_ended),
-// la denuncia al equipo, el botón de arrepentimiento (equipo + quien lo pide) y el código de regalo.
+// la denuncia al equipo, el botón de arrepentimiento (equipo + quien lo pide), el código de regalo
+// y la alerta de búsqueda del plan Pro (seek_alert).
 // Secrets necesarios: RESEND_API_KEY, WEBHOOK_SECRET.
 // SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY ya los inyecta Supabase solo.
 // Desplegar SIN verificación de JWT (la autenticación es el secreto compartido).
@@ -51,6 +52,10 @@ const TEMPLATES: Record<string, { subject: string; html: string }> = {
   promo_started: {
     subject: "Tenés Pro de regalo por {{DIAS}} días",
     html: __HTML_PROMO__,
+  },
+  seek_alert: {
+    subject: "Alguien busca {{TIPO_ARTICULO}} en Lavalle",
+    html: __HTML_SEEK_ALERT__,
   },
 };
 
@@ -140,6 +145,52 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 }
 
+
+const TIPOS: Record<string, [string, string]> = {
+  casa: ["Casa", "una casa"], departamento: ["Departamento", "un departamento"], cabana: ["Cabaña", "una cabaña"],
+  local: ["Local", "un local"], terreno: ["Terreno", "un terreno"], quincho: ["Quincho", "un quincho"], salon: ["Salón", "un salón"],
+};
+
+function waNumber(raw: unknown): string {
+  let d = String(raw ?? "").replace(/\D/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (d.startsWith("0")) d = d.slice(1);
+  if (d.length === 10) d = `549${d}`;
+  return /^[0-9]{10,15}$/.test(d) ? d : "";
+}
+
+// Variables del mail de alerta de búsqueda (todo escapado; los links se arman acá).
+function seekAlertVars(p: Record<string, unknown>): Record<string, string> | null {
+  const seekId = String(p.seek_id ?? "");
+  const listingId = String(p.listing_id ?? "");
+  const tipo = TIPOS[String(p.seek_type ?? "")];
+  if (!UUID.test(seekId) || !tipo) return null;
+  const pedido = `${SITE}/#/busco/${seekId}`;
+  const aviso = UUID.test(listingId) ? `${SITE}/#/aviso/${listingId}` : SITE;
+  const quien = String(p.seeker_name ?? "").trim().slice(0, 80);
+  const lines = [`<strong>Busca:</strong> ${esc(tipo[0])}`];
+  const people = Math.round(Number(p.people));
+  if (Number.isFinite(people) && people > 0) lines.push(`<strong>Personas:</strong> ${people}`);
+  const fecha = p.wanted_date ? longDate(`${String(p.wanted_date).slice(0, 10)}T12:00:00-03:00`) : "";
+  if (fecha) lines.push(`<strong>Fecha:</strong> ${esc(fecha)}`);
+  const district = String(p.district ?? "").trim();
+  lines.push(`<strong>Dónde:</strong> ${esc(district || "cualquier distrito de Lavalle")}`);
+  const budget = ars(p.budget);
+  if (budget) lines.push(`<strong>Presupuesto:</strong> hasta ${budget}`);
+  const wa = waNumber(p.seeker_whatsapp);
+  const texto = `Hola${quien ? ` ${quien.split(/\s+/)[0]}` : ""}. Vi en Lavalle Alquila que buscás ${tipo[1]}. Tengo algo que te puede servir: ${aviso}`;
+  return {
+    TIPO_ARTICULO: tipo[1],
+    RESUMEN: esc(`${tipo[0]}${people > 0 ? ` para ${people} personas` : ""}${fecha ? `, el ${fecha}` : ""}`),
+    DETALLE: lines.join("<br>"),
+    NOTA: esc(String(p.note ?? "").trim().slice(0, 500)),
+    QUIEN: esc(quien || "un vecino"),
+    LINK: wa ? `https://wa.me/${wa}?text=${encodeURIComponent(texto)}` : pedido,
+    BOTON: wa ? "Escribir por WhatsApp" : "Ver el pedido",
+    LINK_PEDIDO: pedido,
+    TITULO_AVISO: esc(String(p.listing_title ?? "").slice(0, 120)),
+  };
+}
 
 type ListingRow = { id?: string; owner_id?: string; title?: string; status?: string };
 
@@ -238,6 +289,10 @@ Deno.serve(async (req) => {
   } else if (kind === "promo_started") {
     if (!payload.user_id || !UUID.test(payload.user_id)) return json({ error: "user_id inválido" }, 400);
     userId = payload.user_id;
+  } else if (kind === "seek_alert") {
+    if (!payload.user_id || !UUID.test(payload.user_id)) return json({ error: "user_id inválido" }, 400);
+    if (!seekAlertVars(payload as Record<string, unknown>)) return json({ error: "pedido inválido" }, 400);
+    userId = payload.user_id;
   } else if (kind === "report_received") {
     const tpl = TEMPLATES.report_received;
     const motivo = String(payload.reason ?? "");
@@ -282,8 +337,10 @@ Deno.serve(async (req) => {
     extra.DIAS = String(days);
     extra.HASTA = longDate(payload.until) || `dentro de ${days} días`;
   }
+  if (kind === "seek_alert") Object.assign(extra, seekAlertVars(payload as Record<string, unknown>));
   const html = fill(tpl.html, { NOMBRE: esc(name), TITULO_AVISO: esc(title), LINK_AVISO: link, ...extra }, name);
-  const subject = tpl.subject.split("{{PLAN}}").join(extra.PLAN ?? "").split("{{DIAS}}").join(extra.DIAS ?? "");
+  const subject = tpl.subject.split("{{PLAN}}").join(extra.PLAN ?? "").split("{{DIAS}}").join(extra.DIAS ?? "")
+    .split("{{TIPO_ARTICULO}}").join(extra.TIPO_ARTICULO ?? "");
 
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",

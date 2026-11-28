@@ -8,6 +8,9 @@ import { pickSubscription } from "./plans.js";
 import { normalizeCode } from "./promo.js";
 import { normalizeRegret } from "./regret.js";
 import { compressImage, readDataUrl } from "./photos.js";
+import { isVenue } from "./geo.js";
+import { validateSeekFields } from "./seek-fields.js";
+import { validateReply, validateReview } from "./reviews.js";
 
 const DEMO_KEY = "lavalle-demo-user";
 let store;
@@ -235,6 +238,8 @@ function normalize(row) {
   const rawOffers = Array.isArray(row.offers) ? row.offers : [];
   return {
     ...row,
+    review_count: Number(row.review_count) || 0,
+    rating_avg: row.rating_avg == null ? null : Number(row.rating_avg),
     amenities: row.amenities || [],
     photo_urls: row.photo_urls || [],
     offers: rawOffers.map(normalizeOffer),
@@ -250,10 +255,10 @@ function normalize(row) {
 }
 
 async function attachOffers(rows) {
-  if (!rows.length || rows.every((row) => row.offers?.length || row.type === "casa" || row.type === "departamento" || row.type === "local" || row.type === "terreno")) {
+  if (!rows.length || rows.every((row) => row.offers?.length || !isVenue(row.type))) {
     return rows;
   }
-  const ids = rows.filter((row) => row.type === "quincho" || row.type === "salon").map((row) => row.id);
+  const ids = rows.filter((row) => isVenue(row.type)).map((row) => row.id);
   if (!ids.length) return rows;
   const { data, error } = await getClient().from("listing_offers").select("*").in("listing_id", ids).order("sort_order");
   if (error) throw asError(error);
@@ -732,12 +737,15 @@ export async function createSeek(fields) {
   const session = await getSession();
   if (!session) throw new Error("Entrá con tu email para publicar");
   if (isDemo()) return demo.addSeek(mem(), session.user.id, fields);
+  const { type, people, wanted_date } = validateSeekFields(fields);
   const { error } = await getClient().from("seeks").insert({
     owner_id: session.user.id,
-    type: fields.type,
+    type,
     district: fields.district || null,
     budget_ars: fields.budget_ars,
     note: fields.note,
+    people,
+    wanted_date,
     status: "active",
   });
   if (error) throw asError(error);
@@ -756,6 +764,148 @@ export async function deleteSeek(id) {
   if (!session) throw new Error("Entrá con tu cuenta");
   if (isDemo()) return demo.deleteSeek(mem(), session.user.id, id);
   const { error } = await getClient().from("seeks").update({ status: "deleted" }).eq("id", id);
+  if (error) throw asError(error);
+}
+
+// ---------------------------------------------------------------------------
+// Reseñas
+// ---------------------------------------------------------------------------
+
+export async function listReviews(listingId) {
+  if (isDemo()) return demo.listReviews(mem(), listingId);
+  const { data, error } = await getClient().from("reviews_public").select("*").eq("listing_id", listingId).order("created_at", { ascending: false });
+  if (error) throw asError(error);
+  return data || [];
+}
+
+/** La reseña de la cuenta en este aviso (aunque esté oculta), o null. */
+export async function myReview(listingId) {
+  const session = await getSession();
+  if (!session) return null;
+  if (isDemo()) return demo.myReview(mem(), session.user.id, listingId);
+  const { data, error } = await getClient().from("reviews").select("*")
+    .eq("listing_id", listingId).eq("author_id", session.user.id).neq("status", "deleted").maybeSingle();
+  if (error) throw asError(error);
+  return data || null;
+}
+
+export async function createReview(listingId, input) {
+  const session = await getSession();
+  if (!session) throw new Error("Entrá con tu cuenta para dejar una reseña");
+  if (isDemo()) return demo.addReview(mem(), session.user.id, listingId, input);
+  const { rating, comment } = validateReview(input);
+  const query = getClient().from("reviews").insert({ listing_id: listingId, author_id: session.user.id, rating, comment });
+  query.headers.set("Prefer", "return=minimal");
+  const { error } = await query;
+  if (error) {
+    if (error.code === "23505") throw new Error("Ya dejaste una reseña en este aviso");
+    throw asError(error);
+  }
+}
+
+export async function replyReview(reviewId, text) {
+  const session = await getSession();
+  if (!session) throw new Error("Entrá con tu cuenta");
+  if (isDemo()) return demo.replyReview(mem(), session.user.id, reviewId, text);
+  const reply = validateReply(text);
+  const { data, error } = await getClient().from("reviews").update({ reply }).eq("id", reviewId).select("id");
+  if (error) throw asError(error);
+  if (!data?.length) throw new Error("No se pudo contestar. Entrá con la cuenta que publicó el aviso.");
+}
+
+export async function deleteReview(reviewId) {
+  const session = await getSession();
+  if (!session) throw new Error("Entrá con tu cuenta");
+  if (isDemo()) return demo.deleteReview(mem(), session.user.id, reviewId);
+  const { error } = await getClient().from("reviews").update({ status: "deleted" }).eq("id", reviewId).eq("author_id", session.user.id);
+  if (error) throw asError(error);
+}
+
+export async function reportReview(id, { reason, details }) {
+  const { row, reporterId } = await reportPayload({ review_id: id, reason, details: details || "" });
+  if (isDemo()) return demo.addReviewReport(mem(), id, row.visitor_id, reason, details, { reporterId });
+  const query = getClient().from("reports").insert(row);
+  query.headers.set("Prefer", "return=minimal");
+  const { error } = await query;
+  if (error) {
+    if (/límite de denuncias/i.test(error.message || "")) throw new Error("Llegaste al límite de denuncias por hoy. Probá mañana.");
+    if (/duplicate|unique/i.test(error.message || "") || error.code === "23505") throw new Error("Ya denunciaste esta reseña. Gracias.");
+    if (isPermissionError(error)) throw new Error("No se pudo denunciar esta reseña. Si es tuya, la podés borrar.");
+    throw asError(error);
+  }
+}
+
+export async function adminReviews() {
+  if (isDemo()) return demo.adminReviews(mem());
+  const session = await getSession();
+  if (!session?.profile.is_admin) throw new Error("Esta sección es solo para el equipo de Lavalle Alquila.");
+  const [reviews, reports] = await Promise.all([
+    getClient().from("reviews").select("*, listings(title, owner_id), profiles(full_name)").neq("status", "deleted"),
+    getClient().from("reports").select("id, review_id, reason, details, created_at, resolved_at, reporter_id").not("review_id", "is", null).is("resolved_at", null),
+  ]);
+  if (reviews.error) throw asError(reviews.error);
+  if (reports.error) throw asError(reports.error);
+  const grouped = new Map();
+  for (const report of reports.data || []) {
+    const list = grouped.get(report.review_id) || [];
+    list.push(report);
+    grouped.set(report.review_id, list);
+  }
+  return (reviews.data || [])
+    .map((row) => {
+      const list = grouped.get(row.id) || [];
+      return {
+        ...row,
+        owner_id: row.listings?.owner_id || null,
+        listing_title: row.listings?.title || "",
+        author_full_name: row.profiles?.full_name || "",
+        author_name: row.profiles?.full_name || "",
+        report_count: list.length,
+        reports: list,
+      };
+    })
+    .filter((item) => item.status === "hidden" || item.report_count > 0)
+    .sort((a, b) => Number(b.status === "hidden") - Number(a.status === "hidden") || b.report_count - a.report_count);
+}
+
+export async function adminSetReviewStatus(id, status) {
+  if (isDemo()) return demo.adminSetReviewStatus(mem(), id, status);
+  const session = await getSession();
+  if (!session?.profile.is_admin) throw new Error("No autorizado");
+  const { error } = await getClient().from("reviews").update({ status, hidden_reason: status === "hidden" ? "admin" : null }).eq("id", id);
+  if (error) throw asError(error);
+}
+
+// ---------------------------------------------------------------------------
+// Respuestas guardadas (Pro)
+// ---------------------------------------------------------------------------
+
+export async function listSavedReplies() {
+  const session = await getSession();
+  if (!session) return [];
+  if (isDemo()) return demo.listSavedReplies(mem(), session.user.id);
+  const { data, error } = await getClient().from("saved_replies").select("*").eq("owner_id", session.user.id)
+    .order("sort_order").order("created_at");
+  if (error) throw asError(error);
+  return data || [];
+}
+
+export async function saveSavedReply({ id, title, body }) {
+  const session = await getSession();
+  if (!session) throw new Error("Entrá con tu cuenta");
+  if (isDemo()) return demo.saveSavedReply(mem(), session.user.id, { id, title, body });
+  const clean = demo.validateSavedReply({ title, body });
+  const result = id
+    ? await getClient().from("saved_replies").update(clean).eq("id", id)
+    : await getClient().from("saved_replies").insert({ ...clean, owner_id: session.user.id });
+  if (result.error) throw asError(result.error);
+}
+
+export async function deleteSavedReply(id) {
+  const session = await getSession();
+  if (!session) throw new Error("Entrá con tu cuenta");
+  if (isDemo()) return demo.deleteSavedReply(mem(), session.user.id, id);
+  const { error } = await getClient().from("saved_replies").delete().eq("id", id);
   if (error) throw asError(error);
 }
 
@@ -939,7 +1089,17 @@ export async function adminListings() {
 }
 
 
-function decorateAdminReport(report, listingsById, seeksById) {
+function decorateAdminReport(report, listingsById, seeksById, reviewsById = new Map()) {
+  if (report.review_id) {
+    const review = reviewsById.get(report.review_id);
+    return {
+      ...report,
+      subject_type: "review",
+      subject_title: review ? `Reseña: ${review.comment || ""}` : "Reseña",
+      subject_status: review?.status || "",
+      subject_href: review ? `#/aviso/${review.listing_id}` : "#/admin",
+    };
+  }
   const listing = report.listing_id ? listingsById.get(report.listing_id) : null;
   const seek = report.seek_id ? seeksById.get(report.seek_id) : null;
   return {
@@ -955,18 +1115,21 @@ export async function adminReports() {
   if (isDemo()) return demo.adminReports(mem());
   const session = await getSession();
   if (!session?.profile.is_admin) throw new Error("Esta sección es solo para el equipo de Lavalle Alquila.");
-  const [reports, listings, seeks] = await Promise.all([
-    getClient().from("reports").select("id, listing_id, seek_id, reason, details, created_at, resolved_at, reporter_id").order("created_at", { ascending: false }),
+  const [reports, listings, seeks, reviews] = await Promise.all([
+    getClient().from("reports").select("id, listing_id, seek_id, review_id, reason, details, created_at, resolved_at, reporter_id").order("created_at", { ascending: false }),
     getClient().from("listings").select("id, title, status"),
     getClient().from("seeks").select("id, note, status"),
+    getClient().from("reviews").select("id, listing_id, comment, status"),
   ]);
   if (reports.error) throw asError(reports.error);
   if (listings.error) throw asError(listings.error);
   if (seeks.error) throw asError(seeks.error);
+  if (reviews.error) throw asError(reviews.error);
   const listingsById = new Map((listings.data || []).map((row) => [row.id, row]));
   const seeksById = new Map((seeks.data || []).map((row) => [row.id, row]));
+  const reviewsById = new Map((reviews.data || []).map((row) => [row.id, row]));
   return (reports.data || [])
-    .map((row) => decorateAdminReport(row, listingsById, seeksById))
+    .map((row) => decorateAdminReport(row, listingsById, seeksById, reviewsById))
     .sort((a, b) => Number(!!a.resolved_at) - Number(!!b.resolved_at) || new Date(b.created_at) - new Date(a.created_at));
 }
 
@@ -1121,7 +1284,7 @@ export async function setFeatured(id, on) {
 }
 
 export const DEMO_LOGIN = [
-  { id: demo.IDS.marina, label: "Marina López", detail: "Plan Pro anual de ejemplo: avisos ilimitados, turnero y destacados" },
+  { id: demo.IDS.marina, label: "Marina López", detail: "Plan Pro anual de ejemplo: turnero, destacados, cartel con QR y respuestas guardadas" },
   { id: demo.IDS.carlos, label: "Carlos Pereyra", detail: "Plan gratis, un solo aviso activo" },
   { id: demo.IDS.rosa, label: "Rosa Méndez", detail: "Salón sin turnero" },
   { id: demo.IDS.pedro, label: "Pedro Álvarez", detail: "Publicó un busco alquiler" },

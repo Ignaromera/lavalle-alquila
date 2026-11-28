@@ -1,4 +1,5 @@
-import { adminHideListing, adminListings, adminRegrets, adminResolveRegret, adminRemove, adminRemoveSeek, adminReports, adminResolveReport, adminRestore, adminSetFlags, isDemo } from "../api.js";
+import { adminHideListing, adminListings, adminRegrets, adminResolveRegret, adminRemove, adminRemoveSeek, adminReports, adminResolveReport, adminRestore, adminReviews, adminSetFlags, adminSetReviewStatus, isDemo } from "../api.js";
+import { reviewReasonLabel, starsHtml } from "../reviews.js";
 import { render } from "../bus.js";
 import { esc, typeLabel } from "../format.js";
 import { isVenue } from "../geo.js";
@@ -19,8 +20,9 @@ export async function renderAdmin(view, route, session) {
   let listings = [];
   let reports = [];
   let regrets = [];
+  let reviews = [];
   try {
-    [listings, reports, regrets] = await Promise.all([adminListings(), adminReports(), adminRegrets().catch(() => [])]);
+    [listings, reports, regrets, reviews] = await Promise.all([adminListings(), adminReports(), adminRegrets().catch(() => []), adminReviews().catch(() => [])]);
   } catch (error) {
     view.innerHTML = `<section class="page-head"><h1 tabindex="-1">Moderación</h1><p class="error">${esc(error.message)}</p></section>`;
     return;
@@ -46,6 +48,10 @@ export async function renderAdmin(view, route, session) {
       ${openReports.length ? openReports.map(reportCard).join("") : `<p class="empty">No hay denuncias pendientes.</p>`}
     </div>
     ${resolvedReports.length ? `<h2>Resueltas</h2><div class="stack" data-testid="admin-reports-resolved">${resolvedReports.map(reportCard).join("")}</div>` : ""}
+    <h2 data-testid="reviews-heading">Reseñas denunciadas</h2>
+    <div class="stack" data-testid="admin-reviews">
+      ${reviews.length ? reviews.map(reviewAdminCard).join("") : `<p class="empty">No hay reseñas denunciadas ni ocultas.</p>`}
+    </div>
     <h2>Ocultos y denunciados</h2>
     <div class="stack">${review.length ? review.map(adminCard).join("") : `<p class="empty">No hay avisos en revisión.</p>`}</div>
     <h2>Quinchos y salones</h2>
@@ -70,6 +76,13 @@ export async function renderAdmin(view, route, session) {
     button.addEventListener("click", () => {
       if (!confirm("¿Quitar esta búsqueda?")) return;
       run(() => adminRemoveSeek(button.dataset.removeSeek), "Búsqueda quitada.");
+    });
+  });
+  view.querySelectorAll("[data-review-status]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const status = button.dataset.reviewStatus;
+      if (status === "deleted" && !confirm("¿Quitar esta reseña para siempre?")) return;
+      run(() => adminSetReviewStatus(button.dataset.review, status), status === "visible" ? "Reseña visible de nuevo." : status === "hidden" ? "Reseña oculta." : "Reseña quitada.");
     });
   });
   view.querySelectorAll("[data-restore]").forEach((button) => {
@@ -109,15 +122,36 @@ export function regretCard(item) {
 function reportCard(report) {
   const done = !!report.resolved_at;
   const listing = report.subject_type === "listing";
+  const review = report.subject_type === "review";
   return `<article class="owner-card" data-testid="admin-report" data-resolved="${done ? "1" : "0"}">
-    <p class="eyebrow">${esc(reportReasonLabel(report.reason))}${report.subject_status ? ` · ${esc(report.subject_status)}` : ""} · <span data-testid="report-origin">${report.reporter_id ? "Con cuenta" : "Anónima"}</span> · ${esc(reportDay(report.created_at))}</p>
+    <p class="eyebrow">${review ? "Reseña · " : ""}${esc(review ? reviewReasonLabel(report.reason) : reportReasonLabel(report.reason))}${report.subject_status ? ` · ${esc(report.subject_status)}` : ""} · <span data-testid="report-origin">${report.reporter_id ? "Con cuenta" : "Anónima"}</span> · ${esc(reportDay(report.created_at))}</p>
     <h3><a href="${esc(report.subject_href)}">${esc(report.subject_title || "Publicación")}</a></h3>
     ${report.details ? `<p class="fine">${esc(report.details)}</p>` : ""}
     ${done ? `<p class="fine">Resuelta el ${esc(reportDay(report.resolved_at))}</p>` : `<div class="row-actions">
       <button type="button" class="btn btn-small" data-resolve="${esc(report.id)}" data-testid="resolve-report">Marcar resuelta</button>
       ${listing && report.listing_id && report.subject_status !== "hidden" && report.subject_status !== "deleted" ? `<button type="button" class="btn btn-small btn-danger" data-hide="${esc(report.listing_id)}" data-testid="hide-listing">Ocultar aviso</button>` : ""}
-      ${!listing && report.seek_id && report.subject_status !== "deleted" ? `<button type="button" class="btn btn-small btn-danger" data-remove-seek="${esc(report.seek_id)}">Quitar búsqueda</button>` : ""}
+      ${review && report.review_id && report.subject_status === "visible" ? `<button type="button" class="btn btn-small btn-danger" data-review="${esc(report.review_id)}" data-review-status="hidden">Ocultar reseña</button>` : ""}
+      ${!listing && !review && report.seek_id && report.subject_status !== "deleted" ? `<button type="button" class="btn btn-small btn-danger" data-remove-seek="${esc(report.seek_id)}">Quitar búsqueda</button>` : ""}
     </div>`}
+  </article>`;
+}
+
+export function reviewAdminCard(review) {
+  const reports = (review.reports || []).map((report) => `<li>${esc(reviewReasonLabel(report.reason))}${report.details ? `: ${esc(report.details)}` : ""} · ${report.reporter_id ? "con cuenta" : "anónima"}</li>`).join("");
+  const hidden = review.status === "hidden";
+  return `<article class="owner-card" data-testid="admin-review" data-status="${esc(review.status)}">
+    <p class="eyebrow">${hidden ? "Oculta" : "Visible"}${review.report_count ? ` · ${review.report_count} denuncia${review.report_count === 1 ? "" : "s"} sin resolver` : ""}</p>
+    <h3>${starsHtml(review.rating)} <a href="#/aviso/${esc(review.listing_id)}">${esc(review.listing_title || "Aviso")}</a></h3>
+    <p class="prose">${esc(review.comment)}</p>
+    <p class="fine">De ${esc(review.author_full_name || review.author_name || "una cuenta")}</p>
+    ${reports ? `<ul class="fine">${reports}</ul>` : ""}
+    <div class="row-actions">
+      ${hidden
+        ? `<button type="button" class="btn btn-small" data-review="${esc(review.id)}" data-review-status="visible">Volver a mostrar</button>`
+        : `<button type="button" class="btn btn-small btn-danger" data-review="${esc(review.id)}" data-review-status="hidden" data-testid="hide-review">Ocultar reseña</button>`}
+      <button type="button" class="btn btn-small btn-danger" data-review="${esc(review.id)}" data-review-status="deleted">Quitar</button>
+    </div>
+    ${review.report_count ? `<p class="fine">Las denuncias se marcan como resueltas en la lista de Denuncias, arriba.</p>` : ""}
   </article>`;
 }
 

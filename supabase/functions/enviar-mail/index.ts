@@ -2,7 +2,8 @@
 // La llaman los triggers de la base (pg_net) con el header x-webhook-secret.
 // Manda por Resend (API HTTP) los mails de bienvenida, «aviso publicado» y los 4 de suscripción
 // (subscription_started, payment_failed, subscription_cancelled, subscription_ended),
-// la denuncia al equipo, el botón de arrepentimiento (equipo + quien lo pide) y el código de regalo.
+// la denuncia al equipo, el botón de arrepentimiento (equipo + quien lo pide), el código de regalo
+// y la alerta de búsqueda del plan Pro (seek_alert).
 // Secrets necesarios: RESEND_API_KEY, WEBHOOK_SECRET.
 // SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY ya los inyecta Supabase solo.
 // Desplegar SIN verificación de JWT (la autenticación es el secreto compartido).
@@ -50,7 +51,11 @@ const TEMPLATES: Record<string, { subject: string; html: string }> = {
   },
   promo_started: {
     subject: "Tenés Pro de regalo por {{DIAS}} días",
-    html: "<!DOCTYPE html>\n<html lang=\"es\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<meta name=\"color-scheme\" content=\"light only\"><title>Tenés Pro de regalo por {{DIAS}} días</title></head>\n<body style=\"margin:0;padding:0;background:#FEE8D0;\">\n<div style=\"display:none;max-height:0;overflow:hidden;opacity:0;color:#FEE8D0;font-size:1px;line-height:1px;\">Tu código ya está activo.&nbsp;&zwnj;</div>\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background:#FEE8D0;\"><tr><td align=\"center\" style=\"padding:24px 12px;\">\n<table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;max-width:600px;background:#FFF8F0;border:1px solid #EBD4B8;border-radius:20px;\">\n<tr><td style=\"padding:28px 32px 8px 32px;\" align=\"left\"><a href=\"https://lavallealquila.com.ar\" style=\"text-decoration:none;\"><img src=\"https://lavallealquila.com.ar/brand/lavalle-alquila-horizontal.png\" width=\"150\" height=\"50\" alt=\"Lavalle Alquila\" style=\"display:block;border:0;width:150px;height:auto;\"></a></td></tr>\n<tr><td style=\"padding:16px 32px 0 32px;\">\n  <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background:#FEE8D0;border-radius:16px;\"><tr><td style=\"padding:28px 24px;\" align=\"center\">\n    <div style=\"font-family:'Instrument Sans',Arial,Helvetica,sans-serif;font-size:12px;line-height:16px;letter-spacing:1.5px;font-weight:700;color:#9E2B25;text-transform:uppercase;\">Código de regalo</div>\n    <h1 style=\"margin:8px 0 0 0;font-family:'Bricolage Grotesque','Arial Black',Arial,Helvetica,sans-serif;font-size:32px;line-height:38px;font-weight:800;color:#323232;\">Tenés Pro de regalo</h1>\n  </td></tr></table>\n</td></tr>\n<tr><td style=\"padding:24px 32px 0 32px;\" align=\"left\">\n  <p style=\"margin:0 0 14px 0;font-family:'Instrument Sans',Arial,Helvetica,sans-serif;font-size:16px;line-height:25px;color:#323232;\">¡Hola, {{NOMBRE}}! Tu código ya está activo: tenés el plan <strong>Pro</strong> gratis por {{DIAS}} días, hasta el <strong>{{HASTA}}</strong>.</p>\n  <p style=\"margin:0 0 14px 0;font-family:'Instrument Sans',Arial,Helvetica,sans-serif;font-size:16px;line-height:25px;color:#323232;\">Con Pro publicás todos los avisos que quieras, tenés 2 destacados que salen primero y el turnero para que te reserven quinchos y salones.</p>\n  <p style=\"margin:0 0 14px 0;font-family:'Instrument Sans',Arial,Helvetica,sans-serif;font-size:16px;line-height:25px;color:#323232;\">No te vamos a cobrar nada. Cuando termine, volvés solo al plan Gratis: queda activo tu aviso más reciente y los demás vencen, sin borrarse. Si querés seguir con Pro, te podés suscribir cuando quieras.</p>\n</td></tr>\n<tr><td style=\"padding:8px 32px 8px 32px;\" align=\"center\">\n  <table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;\"><tr><td align=\"center\" bgcolor=\"#FC6F20\" style=\"border-radius:999px;\">\n    <a href=\"https://lavallealquila.com.ar/#/publicar\" target=\"_blank\" style=\"display:block;padding:15px 24px;font-family:'Instrument Sans',Arial,Helvetica,sans-serif;font-size:17px;line-height:20px;font-weight:700;color:#323232;text-decoration:none;border-radius:999px;\">Publicar un aviso</a>\n  </td></tr></table>\n</td></tr>\n<tr><td style=\"padding:14px 32px 28px 32px;\" align=\"left\">\n  <p style=\"margin:0;font-family:'Instrument Sans',Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;color:#6b5a4a;\">Lo ves también en «Mi suscripción», dentro de tu cuenta.</p>\n</td></tr>\n<tr><td style=\"background:#323232;border-radius:0 0 19px 19px;padding:22px 32px;\" align=\"left\">\n  <p style=\"margin:0 0 4px 0;font-family:'Bricolage Grotesque','Arial Black',Arial,Helvetica,sans-serif;font-size:16px;line-height:20px;font-weight:800;color:#FFF8F0;\">Lavalle <span style=\"color:#FC6F20;\">Alquila</span></p>\n  <p style=\"margin:0;font-family:'Instrument Sans',Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#EBD4B8;\"><a href=\"https://lavallealquila.com.ar\" style=\"color:#FFF8F0;text-decoration:underline;\">lavallealquila.com.ar</a> &nbsp;·&nbsp; <a href=\"https://lavallealquila.com.ar/terminos.html\" style=\"color:#FFF8F0;text-decoration:underline;\">Términos</a></p>\n</td></tr>\n</table></td></tr></table></body></html>\n",
+    html: "<!DOCTYPE html>\n<html lang=\"es\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<meta name=\"color-scheme\" content=\"light only\"><title>Tenés Pro de regalo por {{DIAS}} días</title></head>\n<body style=\"margin:0;padding:0;background:#FEE8D0;\">\n<div style=\"display:none;max-height:0;overflow:hidden;opacity:0;color:#FEE8D0;font-size:1px;line-height:1px;\">Tu código ya está activo.&nbsp;&zwnj;</div>\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background:#FEE8D0;\"><tr><td align=\"center\" style=\"padding:24px 12px;\">\n<table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;max-width:600px;background:#FFF8F0;border:1px solid #EBD4B8;border-radius:20px;\">\n<tr><td style=\"padding:28px 32px 8px 32px;\" align=\"left\"><a href=\"https://lavallealquila.com.ar\" style=\"text-decoration:none;\"><img src=\"https://lavallealquila.com.ar/brand/lavalle-alquila-horizontal.png\" width=\"150\" height=\"50\" alt=\"Lavalle Alquila\" style=\"display:block;border:0;width:150px;height:auto;\"></a></td></tr>\n<tr><td style=\"padding:16px 32px 0 32px;\">\n  <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background:#FEE8D0;border-radius:16px;\"><tr><td style=\"padding:28px 24px;\" align=\"center\">\n    <div style=\"font-family:'Instrument Sans',Arial,Helvetica,sans-serif;font-size:12px;line-height:16px;letter-spacing:1.5px;font-weight:700;color:#9E2B25;text-transform:uppercase;\">Código de regalo</div>\n    <h1 style=\"margin:8px 0 0 0;font-family:'Bricolage Grotesque','Arial Black',Arial,Helvetica,sans-serif;font-size:32px;line-height:38px;font-weight:800;color:#323232;\">Tenés Pro de regalo</h1>\n  </td></tr></table>\n</td></tr>\n<tr><td style=\"padding:24px 32px 0 32px;\" align=\"left\">\n  <p style=\"margin:0 0 14px 0;font-family:'Instrument Sans',Arial,Helvetica,sans-serif;font-size:16px;line-height:25px;color:#323232;\">¡Hola, {{NOMBRE}}! Tu código ya está activo: tenés el plan <strong>Pro</strong> gratis por {{DIAS}} días, hasta el <strong>{{HASTA}}</strong>.</p>\n  <p style=\"margin:0 0 14px 0;font-family:'Instrument Sans',Arial,Helvetica,sans-serif;font-size:16px;line-height:25px;color:#323232;\">Con Pro publicás todos los avisos que quieras, tenés 2 destacados que salen primero, el turnero para quinchos y salones, alertas por mail cuando alguien busca lo que ofrecés, un cartel con QR para imprimir y respuestas guardadas para WhatsApp.</p>\n  <p style=\"margin:0 0 14px 0;font-family:'Instrument Sans',Arial,Helvetica,sans-serif;font-size:16px;line-height:25px;color:#323232;\">No te vamos a cobrar nada. Cuando termine, volvés solo al plan Gratis: queda activo tu aviso más reciente y los demás vencen, sin borrarse. Si querés seguir con Pro, te podés suscribir cuando quieras.</p>\n</td></tr>\n<tr><td style=\"padding:8px 32px 8px 32px;\" align=\"center\">\n  <table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;\"><tr><td align=\"center\" bgcolor=\"#FC6F20\" style=\"border-radius:999px;\">\n    <a href=\"https://lavallealquila.com.ar/#/publicar\" target=\"_blank\" style=\"display:block;padding:15px 24px;font-family:'Instrument Sans',Arial,Helvetica,sans-serif;font-size:17px;line-height:20px;font-weight:700;color:#323232;text-decoration:none;border-radius:999px;\">Publicar un aviso</a>\n  </td></tr></table>\n</td></tr>\n<tr><td style=\"padding:14px 32px 28px 32px;\" align=\"left\">\n  <p style=\"margin:0;font-family:'Instrument Sans',Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;color:#6b5a4a;\">Lo ves también en «Mi suscripción», dentro de tu cuenta.</p>\n</td></tr>\n<tr><td style=\"background:#323232;border-radius:0 0 19px 19px;padding:22px 32px;\" align=\"left\">\n  <p style=\"margin:0 0 4px 0;font-family:'Bricolage Grotesque','Arial Black',Arial,Helvetica,sans-serif;font-size:16px;line-height:20px;font-weight:800;color:#FFF8F0;\">Lavalle <span style=\"color:#FC6F20;\">Alquila</span></p>\n  <p style=\"margin:0;font-family:'Instrument Sans',Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#EBD4B8;\"><a href=\"https://lavallealquila.com.ar\" style=\"color:#FFF8F0;text-decoration:underline;\">lavallealquila.com.ar</a> &nbsp;·&nbsp; <a href=\"https://lavallealquila.com.ar/terminos.html\" style=\"color:#FFF8F0;text-decoration:underline;\">Términos</a></p>\n</td></tr>\n</table></td></tr></table></body></html>\n",
+  },
+  seek_alert: {
+    subject: "Alguien busca {{TIPO_ARTICULO}} en Lavalle",
+    html: "<!DOCTYPE html>\n<html lang=\"es\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<meta name=\"color-scheme\" content=\"light only\"><title>Alguien busca {{TIPO_ARTICULO}} en Lavalle</title></head>\n<body style=\"margin:0;padding:0;background:#FEE8D0;\">\n<div style=\"display:none;max-height:0;overflow:hidden;opacity:0;color:#FEE8D0;font-size:1px;line-height:1px;\">{{RESUMEN}}&nbsp;&zwnj;</div>\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background:#FEE8D0;\"><tr><td align=\"center\" style=\"padding:24px 12px;\">\n<table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;max-width:600px;background:#FFF8F0;border:1px solid #EBD4B8;border-radius:20px;\">\n<tr><td style=\"padding:28px 32px 8px 32px;\" align=\"left\"><a href=\"https://lavallealquila.com.ar\" style=\"text-decoration:none;\"><img src=\"https://lavallealquila.com.ar/brand/lavalle-alquila-horizontal.png\" width=\"150\" height=\"50\" alt=\"Lavalle Alquila\" style=\"display:block;border:0;width:150px;height:auto;\"></a></td></tr>\n<tr><td style=\"padding:16px 32px 0 32px;\">\n  <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background:#FEE8D0;border-radius:16px;\"><tr><td style=\"padding:28px 24px;\" align=\"center\">\n    <div style=\"font-family:'Instrument Sans',Arial,Helvetica,sans-serif;font-size:12px;line-height:16px;letter-spacing:1.5px;font-weight:700;color:#9E2B25;text-transform:uppercase;\">Alerta de búsqueda · Pro</div>\n    <h1 style=\"margin:8px 0 0 0;font-family:'Bricolage Grotesque','Arial Black',Arial,Helvetica,sans-serif;font-size:32px;line-height:38px;font-weight:800;color:#323232;\">Alguien busca {{TIPO_ARTICULO}}</h1>\n  </td></tr></table>\n</td></tr>\n<tr><td style=\"padding:24px 32px 0 32px;\" align=\"left\">\n  <p style=\"margin:0 0 14px 0;font-family:'Instrument Sans',Arial,Helvetica,sans-serif;font-size:16px;line-height:25px;color:#323232;\">¡Hola, {{NOMBRE}}! Entró un pedido en «Busco alquiler» que coincide con tu aviso <strong>{{TITULO_AVISO}}</strong>. Te avisamos antes de que lo vean los demás.</p>\n  <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background:#FEE8D0;border-radius:14px;margin:0 0 14px 0;\"><tr><td style=\"padding:16px 18px;font-family:'Instrument Sans',Arial,Helvetica,sans-serif;font-size:15px;line-height:23px;color:#323232;\">{{DETALLE}}<p style=\"margin:10px 0 0 0;font-style:italic;\">«{{NOTA}}»</p><p style=\"margin:10px 0 0 0;font-size:13px;color:#6b5a4a;\">Publicó: {{QUIEN}}</p></td></tr></table>\n  <p style=\"margin:0 0 14px 0;font-family:'Instrument Sans',Arial,Helvetica,sans-serif;font-size:16px;line-height:25px;color:#323232;\">Si te sirve, escribile por WhatsApp. El contacto es directo: nosotros no intervenimos.</p>\n</td></tr>\n<tr><td style=\"padding:8px 32px 8px 32px;\" align=\"center\">\n  <table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;\"><tr><td align=\"center\" bgcolor=\"#FC6F20\" style=\"border-radius:999px;\">\n    <a href=\"{{LINK}}\" target=\"_blank\" style=\"display:block;padding:15px 24px;font-family:'Instrument Sans',Arial,Helvetica,sans-serif;font-size:17px;line-height:20px;font-weight:700;color:#323232;text-decoration:none;border-radius:999px;\">{{BOTON}}</a>\n  </td></tr></table>\n</td></tr>\n<tr><td style=\"padding:14px 32px 28px 32px;\" align=\"left\">\n  <p style=\"margin:0;font-family:'Instrument Sans',Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;color:#6b5a4a;\">Si el botón no funciona, mirá el pedido acá: <a href=\"{{LINK_PEDIDO}}\" style=\"color:#C34B0B;word-break:break-all;\">{{LINK_PEDIDO}}</a><br>Te llegó porque tenés el plan Pro y un aviso activo del mismo tipo.</p>\n</td></tr>\n<tr><td style=\"background:#323232;border-radius:0 0 19px 19px;padding:22px 32px;\" align=\"left\">\n  <p style=\"margin:0 0 4px 0;font-family:'Bricolage Grotesque','Arial Black',Arial,Helvetica,sans-serif;font-size:16px;line-height:20px;font-weight:800;color:#FFF8F0;\">Lavalle <span style=\"color:#FC6F20;\">Alquila</span></p>\n  <p style=\"margin:0;font-family:'Instrument Sans',Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#EBD4B8;\"><a href=\"https://lavallealquila.com.ar\" style=\"color:#FFF8F0;text-decoration:underline;\">lavallealquila.com.ar</a> &nbsp;·&nbsp; <a href=\"https://lavallealquila.com.ar/terminos.html\" style=\"color:#FFF8F0;text-decoration:underline;\">Términos</a></p>\n</td></tr>\n</table></td></tr></table></body></html>\n",
   },
 };
 
@@ -140,6 +145,52 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 }
 
+
+const TIPOS: Record<string, [string, string]> = {
+  casa: ["Casa", "una casa"], departamento: ["Departamento", "un departamento"], cabana: ["Cabaña", "una cabaña"],
+  local: ["Local", "un local"], terreno: ["Terreno", "un terreno"], quincho: ["Quincho", "un quincho"], salon: ["Salón", "un salón"],
+};
+
+function waNumber(raw: unknown): string {
+  let d = String(raw ?? "").replace(/\D/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (d.startsWith("0")) d = d.slice(1);
+  if (d.length === 10) d = `549${d}`;
+  return /^[0-9]{10,15}$/.test(d) ? d : "";
+}
+
+// Variables del mail de alerta de búsqueda (todo escapado; los links se arman acá).
+function seekAlertVars(p: Record<string, unknown>): Record<string, string> | null {
+  const seekId = String(p.seek_id ?? "");
+  const listingId = String(p.listing_id ?? "");
+  const tipo = TIPOS[String(p.seek_type ?? "")];
+  if (!UUID.test(seekId) || !tipo) return null;
+  const pedido = `${SITE}/#/busco/${seekId}`;
+  const aviso = UUID.test(listingId) ? `${SITE}/#/aviso/${listingId}` : SITE;
+  const quien = String(p.seeker_name ?? "").trim().slice(0, 80);
+  const lines = [`<strong>Busca:</strong> ${esc(tipo[0])}`];
+  const people = Math.round(Number(p.people));
+  if (Number.isFinite(people) && people > 0) lines.push(`<strong>Personas:</strong> ${people}`);
+  const fecha = p.wanted_date ? longDate(`${String(p.wanted_date).slice(0, 10)}T12:00:00-03:00`) : "";
+  if (fecha) lines.push(`<strong>Fecha:</strong> ${esc(fecha)}`);
+  const district = String(p.district ?? "").trim();
+  lines.push(`<strong>Dónde:</strong> ${esc(district || "cualquier distrito de Lavalle")}`);
+  const budget = ars(p.budget);
+  if (budget) lines.push(`<strong>Presupuesto:</strong> hasta ${budget}`);
+  const wa = waNumber(p.seeker_whatsapp);
+  const texto = `Hola${quien ? ` ${quien.split(/\s+/)[0]}` : ""}. Vi en Lavalle Alquila que buscás ${tipo[1]}. Tengo algo que te puede servir: ${aviso}`;
+  return {
+    TIPO_ARTICULO: tipo[1],
+    RESUMEN: esc(`${tipo[0]}${people > 0 ? ` para ${people} personas` : ""}${fecha ? `, el ${fecha}` : ""}`),
+    DETALLE: lines.join("<br>"),
+    NOTA: esc(String(p.note ?? "").trim().slice(0, 500)),
+    QUIEN: esc(quien || "un vecino"),
+    LINK: wa ? `https://wa.me/${wa}?text=${encodeURIComponent(texto)}` : pedido,
+    BOTON: wa ? "Escribir por WhatsApp" : "Ver el pedido",
+    LINK_PEDIDO: pedido,
+    TITULO_AVISO: esc(String(p.listing_title ?? "").slice(0, 120)),
+  };
+}
 
 type ListingRow = { id?: string; owner_id?: string; title?: string; status?: string };
 
@@ -238,6 +289,10 @@ Deno.serve(async (req) => {
   } else if (kind === "promo_started") {
     if (!payload.user_id || !UUID.test(payload.user_id)) return json({ error: "user_id inválido" }, 400);
     userId = payload.user_id;
+  } else if (kind === "seek_alert") {
+    if (!payload.user_id || !UUID.test(payload.user_id)) return json({ error: "user_id inválido" }, 400);
+    if (!seekAlertVars(payload as Record<string, unknown>)) return json({ error: "pedido inválido" }, 400);
+    userId = payload.user_id;
   } else if (kind === "report_received") {
     const tpl = TEMPLATES.report_received;
     const motivo = String(payload.reason ?? "");
@@ -282,8 +337,10 @@ Deno.serve(async (req) => {
     extra.DIAS = String(days);
     extra.HASTA = longDate(payload.until) || `dentro de ${days} días`;
   }
+  if (kind === "seek_alert") Object.assign(extra, seekAlertVars(payload as Record<string, unknown>));
   const html = fill(tpl.html, { NOMBRE: esc(name), TITULO_AVISO: esc(title), LINK_AVISO: link, ...extra }, name);
-  const subject = tpl.subject.split("{{PLAN}}").join(extra.PLAN ?? "").split("{{DIAS}}").join(extra.DIAS ?? "");
+  const subject = tpl.subject.split("{{PLAN}}").join(extra.PLAN ?? "").split("{{DIAS}}").join(extra.DIAS ?? "")
+    .split("{{TIPO_ARTICULO}}").join(extra.TIPO_ARTICULO ?? "");
 
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
