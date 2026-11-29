@@ -62,7 +62,7 @@ export function howHtml() {
       <ul class="how-plans">
         ${["free", "plus", "pro"].map(planRow).join("")}
       </ul>
-      <p class="fine">Los precios están en pesos argentinos. Los planes pagos se cobran por Mercado Pago y se renuevan solos hasta que los cancelás. <a href="#/planes">Ver los planes</a>.</p>
+      <p class="fine">Los precios están en pesos argentinos. Los planes pagos se cobran por Mercado Pago y se renuevan solos hasta que los cancelás. Si tenés un código de regalo, cargalo en la página de <a href="#/planes">Planes</a>.</p>
       <h3>El turnero (plan Pro)</h3>
       <p>Para quinchos y salones: marcás qué días o turnos tenés libres, la gente elige uno y te llega el pedido. Vos lo confirmás o lo rechazás desde «Yo», y el calendario se actualiza solo.</p>
       <h3>Más herramientas del plan Pro</h3>

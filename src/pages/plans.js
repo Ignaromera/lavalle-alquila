@@ -1,7 +1,11 @@
-import { startCheckout, getSession } from "../api.js";
+import { startCheckout, getSession, myPromoGrant, redeemPromoCode } from "../api.js";
+import { render } from "../bus.js";
 import { esc } from "../format.js";
 import { PLANS, PLAN_ORDER, formatArs, hasYearly, intervalFor, planFeatures, planId, yearlySavings } from "../plans.js";
+import { canShowCodeBox } from "../promo.js";
+import { toast } from "../toast.js";
 import { legalLinksHtml, sessionEmail } from "./auth-ui.js";
+import { promoNoteHtml } from "./account.js";
 
 const PLAN_EXTRA = {
   free: "Para empezar, sin tarjeta.",
@@ -60,6 +64,51 @@ function cardHtml(id, interval, current) {
   </article>`;
 }
 
+function codeBoxHtml() {
+  return `<aside class="code-box" data-testid="code-box">
+    <h2>¿Tenés un código de regalo?</h2>
+    <form class="code-form" data-code-form>
+      <label class="field">Código
+        <input name="code" required autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" placeholder="Ej.: LAVALLE5" />
+      </label>
+      <button class="btn btn-primary" type="submit" data-testid="code-submit">Usar código</button>
+    </form>
+    <p class="fine">Si te pasamos un código, cargalo acá. Es para cuentas en el plan Gratis y se usa una sola vez.</p>
+  </aside>`;
+}
+
+function codeLoginHtml() {
+  return `<aside class="code-box" data-testid="code-box">
+    <h2>¿Tenés un código de regalo?</h2>
+    <p>Entrá a tu cuenta para cargarlo.</p>
+    <p><a class="btn btn-primary" href="#/cuenta" data-testid="code-login">Entrar</a></p>
+  </aside>`;
+}
+
+function promoBlockHtml(session, grant) {
+  if (!session) return codeLoginHtml();
+  if (canShowCodeBox(session.profile, grant)) return codeBoxHtml();
+  return promoNoteHtml(grant);
+}
+
+function bindCodeBox(view) {
+  const form = view.querySelector("[data-code-form]");
+  if (!form) return;
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = form.querySelector("button[type=submit]");
+    button.disabled = true;
+    try {
+      const result = await redeemPromoCode(new FormData(form).get("code"));
+      toast(`¡Listo! Tenés Pro de regalo por ${result?.days || 15} días.`);
+      render({ scroll: false });
+    } catch (error) {
+      button.disabled = false;
+      toast(error.message);
+    }
+  });
+}
+
 function bindButtons(root) {
   root.querySelectorAll("[data-subscribe]").forEach((button) => {
     button.addEventListener("click", async () => {
@@ -96,6 +145,7 @@ export async function renderPlans(view, route, session) {
   const current = session ? planId(session.profile.plan) : "free";
   const mark = session ? current : "";
   const yearlyIds = PLAN_ORDER.filter((id) => hasYearly(id));
+  const grant = session ? await myPromoGrant().catch(() => null) : null;
   // El parámetro ?periodo= quedó de las pestañas viejas (el default era anual y
   // escondía el Pro mensual). Se ignora: la página siempre arranca arriba, con los mensuales.
   void route;
@@ -116,6 +166,7 @@ export async function renderPlans(view, route, session) {
         ${yearlyIds.map((id) => cardHtml(id, "year", mark)).join("")}
       </div>
     </section>` : ""}
+    ${promoBlockHtml(session, grant)}
     <aside class="plan-foot">
       <p><strong>Cómo se paga.</strong> En la página de Mercado Pago, con tarjeta de crédito o débito, y se renueva solo. No pedimos ni guardamos los datos de tu tarjeta. Podés cancelar cuando quieras desde ${session ? `<a href="#/suscripcion">Mi suscripción</a>` : "Mi suscripción"}.</p>
       <p class="fine">Precios en pesos argentinos. ${session ? "" : "Para suscribirte, primero entrá a tu cuenta."}</p>
@@ -123,4 +174,5 @@ export async function renderPlans(view, route, session) {
     ${legalLinksHtml(sessionEmail(session))}`;
 
   bindButtons(view);
+  bindCodeBox(view);
 }

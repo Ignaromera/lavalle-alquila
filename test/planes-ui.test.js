@@ -281,3 +281,22 @@ test("mi cuenta: las estadísticas quedan para Plus y Pro solo cuando se enciend
   }
   await win.happyDOM.abort();
 });
+
+test("planes: sin sesión se invita a entrar para cargar el código; con Pro no aparece el formulario", async () => {
+  const win = installDom();
+  const { renderPlans } = await import("../src/pages/plans.js");
+  const { IDS } = await import("../src/demo-store.js");
+  const view = document.createElement("div");
+  document.body.append(view);
+  await renderPlans(view, route(), await loginAs(null));
+  const guest = view.querySelector("[data-testid=code-box]");
+  assert.ok(guest, "sin sesión también se ve el bloque");
+  assert.match(guest.textContent, /Entrá a tu cuenta para cargarlo/);
+  assert.equal(guest.querySelector("[data-code-form]"), null);
+  assert.equal(guest.querySelector("[data-testid=code-login]").getAttribute("href"), "#/cuenta");
+
+  await renderPlans(view, route(), await loginAs(IDS.marina));
+  assert.equal(view.querySelector("[data-testid=code-box]"), null, "Pro no ve el formulario");
+  assert.equal(view.querySelector("[data-code-form]"), null);
+  await win.happyDOM.abort();
+});

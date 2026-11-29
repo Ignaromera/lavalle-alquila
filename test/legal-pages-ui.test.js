@@ -86,24 +86,37 @@ test("código de regalo: normaliza, cupo de 5, una vez por cuenta y por mail, 15
   assert.equal(canShowCodeBox({ plan: "pro" }, null), false);
 });
 
-test("código de regalo en «Yo» (modo ejemplo): LAVALLE5 pasa a Pro y la cajita desaparece", async () => {
+test("código de regalo en Planes (modo ejemplo): LAVALLE5 pasa a Pro y la cajita desaparece", async () => {
   const win = installDom();
   const api = await import("../src/api.js");
+  const { renderPlans } = await import("../src/pages/plans.js");
   const { renderAccount } = await import("../src/pages/account.js");
+  const route = { parts: [], params: new URLSearchParams() };
   const carlos = api.DEMO_LOGIN.find((d) => /Carlos/.test(d.label)).id;
   const session = await api.signInDemo(carlos);
   const view = document.createElement("div");
   document.body.append(view);
-  await renderAccount(view, { parts: [], params: new URLSearchParams() }, session);
-  assert.ok(view.querySelector("[data-testid=code-box]"), "Carlos está en Gratis: ve la cajita");
+  await renderPlans(view, route, session);
+  const box = view.querySelector("[data-testid=code-box]");
+  assert.ok(box, "Carlos está en Gratis: ve la cajita en Planes");
+  assert.ok(box.querySelector("[data-code-form]"), "el formulario está a la vista, no escondido");
+  assert.equal(box.querySelector("summary"), null);
+  const account = document.createElement("div");
+  document.body.append(account);
+  await renderAccount(account, route, session);
+  assert.equal(account.querySelector("[data-testid=code-box]"), null, "ya no está en «Yo»");
   const result = await api.redeemPromoCode("lavalle5");
   assert.equal(result.days, 15);
   const after = await api.getSession();
   assert.equal(after.profile.plan, "pro");
   view.innerHTML = "";
-  await renderAccount(view, { parts: [], params: new URLSearchParams() }, after);
+  await renderPlans(view, route, after);
   assert.equal(view.querySelector("[data-testid=code-box]"), null);
   assert.match(view.querySelector("[data-testid=promo-note]").textContent, /Pro de regalo/);
+  account.innerHTML = "";
+  await renderAccount(account, route, after);
+  assert.equal(account.querySelector("[data-testid=code-box]"), null);
+  assert.match(account.querySelector("[data-testid=promo-note]").textContent, /Pro de regalo/);
   await assert.rejects(api.redeemPromoCode("LAVALLE5"), /Ya usaste/);
   win.happyDOM.close();
 });
