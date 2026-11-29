@@ -69,7 +69,7 @@ function codeBoxHtml() {
     <h2>¿Tenés un código de regalo?</h2>
     <form class="code-form" data-code-form>
       <label class="field">Código
-        <input name="code" required autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" placeholder="Ej.: LAVALLE5" />
+        <input name="code" required autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" placeholder="Escribí tu código" />
       </label>
       <button class="btn btn-primary" type="submit" data-testid="code-submit">Usar código</button>
     </form>
