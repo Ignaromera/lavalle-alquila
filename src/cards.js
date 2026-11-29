@@ -17,8 +17,8 @@ export function listingCard(listing) {
   const src = listing.photo_urls?.[0] ? photoUrl(listing.photo_urls[0]) : "";
   const alt = listing.example ? `Foto de ejemplo: ${listing.title}` : `Foto: ${listing.title}`;
   const chips = [];
+  if (listing.capacity) chips.push(`Hasta ${listing.capacity} personas`);
   if (isVenue(listing.type)) {
-    if (listing.capacity) chips.push(`Hasta ${listing.capacity} personas`);
     for (const amenity of (listing.amenities || []).slice(0, 3)) chips.push(amenityLabel(amenity));
     if (listing.booking_enabled) chips.push("Con turnero");
   } else {

@@ -177,3 +177,30 @@ test("el CSS de la app oculta de verdad los .field con hidden", async () => {
   assert.equal(getComputedStyle(el).display, "none");
   await closeDom(win);
 });
+
+test("al elegir cabaña se pide precio por noche y capacidad, sin horarios de quincho", async () => {
+  const win = installDom();
+  const style = document.createElement("style");
+  style.textContent = ".field { display: flex; flex-direction: column; } [hidden] { display: none !important; }";
+  document.head.append(style);
+  const { renderPublish } = await import("../src/pages/publish.js");
+  const view = document.createElement("div");
+  document.body.append(view);
+  await renderPublish(view, { parts: [] }, session, { loadListings: async () => [], mountMap: () => {} });
+  const form = view.querySelector("[data-testid=publish-form]");
+  const type = form.querySelector("[data-type]");
+  type.value = "cabana";
+  type.dispatchEvent(new win.Event("change"));
+  const price = form.querySelector("[data-price]");
+  const cap = form.querySelector("[data-capacity]");
+  const venue = form.querySelector("[data-venue]");
+  assert.equal(price.hidden, false);
+  assert.match(price.textContent, /Precio por noche, en pesos/);
+  assert.match(form.querySelector("[data-price-hint]").textContent, /por noche/);
+  assert.equal(cap.hidden, false);
+  assert.equal(form.querySelector("[data-testid=publish-capacity]").required, true);
+  assert.equal(venue.hidden, true);
+  assert.equal(getComputedStyle(venue).display, "none");
+  assert.doesNotMatch(price.textContent, /Precio por mes, en pesos/);
+  await closeDom(win);
+});

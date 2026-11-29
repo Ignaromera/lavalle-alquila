@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { before, test } from "node:test";
 import { fullDb } from "./full-db.js";
 
-// Prueba las tres migraciones nuevas sobre la base completa (schema + todas las migraciones).
-const NEW = ["migration-cabana-busco.sql", "migration-resenas.sql", "migration-pro-extras.sql"];
+// Prueba las migraciones nuevas sobre la base completa (schema + todas las migraciones).
+const NEW = ["migration-cabana-busco.sql", "migration-resenas.sql", "migration-pro-extras.sql", "migration-cabana-noche.sql"];
 let t;
 
 before(async () => {
@@ -24,20 +24,23 @@ const seek = (uid, fields) => {
 
 // ---------------------------------------------------------------- Cabaña y Busco
 
-test("cabaña se puede publicar y buscar", async () => {
+test("cabaña se publica por noche con capacidad, y se puede buscar", async () => {
   const owner = await t.user("Carla Ruiz");
-  const id = await t.listing(owner, "cabana");
-  assert.equal((await t.one("select type from public.listings_public where id = $1", [id])).type, "cabana");
+  const id = await t.listing(owner, "cabana", { price_unit: "mes", capacity: 6, price_ars: 55000 });
+  const listing = await t.one("select type, price_unit, capacity, price_ars from public.listings_public where id = $1", [id]);
+  assert.deepEqual(listing, { type: "cabana", price_unit: "dia", capacity: 6, price_ars: 55000 });
+  assert.match(await t.fails(t.listing(owner, "cabana", { capacity: null })), /capacidad del lugar/);
   const seeker = await t.user("Sergio Paz");
   const s = await seek(seeker, { type: "cabana", people: 4, wanted_date: "2099-01-10" });
   const row = await t.one("select type, people, wanted_date::text as d from public.seeks_public where id = $1", [s]);
   assert.deepEqual(row, { type: "cabana", people: 4, d: "2099-01-10" });
 });
 
-test("Busco nuevo: tipo obligatorio, personas para quincho y salón, fecha no pasada", async () => {
+test("Busco nuevo: tipo obligatorio, personas para cabaña, quincho y salón, fecha no pasada", async () => {
   const u = await t.user("Pía Sosa");
   assert.match(await t.fails(seek(u, { type: "cualquiera" })), /Elegí qué tipo de lugar/);
   assert.match(await t.fails(seek(u, { type: "quincho" })), /cuántas personas/);
+  assert.match(await t.fails(seek(u, { type: "cabana" })), /cuántas personas/);
   assert.match(await t.fails(seek(u, { type: "salon", people: 0 })), /seeks_people_check/);
   assert.match(await t.fails(seek(u, { type: "casa", wanted_date: "2020-01-01" })), /La fecha ya pasó/);
   assert.ok(await seek(u, { type: "casa" }), "casa sin personas ni fecha está bien");
@@ -176,4 +179,14 @@ test("alertas: tope de 10 dueños por búsqueda", async () => {
   for (let i = 0; i < 12; i += 1) await t.listing(await t.user(`Cabañero ${i}`, "pro"), "cabana");
   await seek(await t.user("Busca Cabaña"), { type: "cabana", people: 2 });
   assert.equal((await t.mails("seek_alert")).length, 10);
+});
+
+test("alertas: una cabaña chica no coincide si buscan más personas", async () => {
+  await t.db.exec("delete from private.mails; delete from public.seek_alerts; delete from public.listings where type = 'cabana'");
+  const chica = await t.user("Cabaña de a dos", "pro");
+  const grande = await t.user("Cabaña amplia", "pro");
+  await t.listing(chica, "cabana", { capacity: 2, title: "Cabaña para dos" });
+  await t.listing(grande, "cabana", { capacity: 8, title: "Cabaña para ocho" });
+  await seek(await t.user("Familia de seis"), { type: "cabana", people: 6 });
+  assert.deepEqual((await t.mails("seek_alert")).map((m) => m.user_id), [grande]);
 });

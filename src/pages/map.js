@@ -42,6 +42,7 @@ export async function renderMap(view, route) {
         <p class="eyebrow">${esc(typeLabel(item.type))} · ${esc(item.district)}</p>
         <strong>${esc(item.title)}</strong>
         <p class="price">${esc(priceLabel(item))}</p>
+        ${item.capacity ? `<p class="fine">Hasta ${esc(item.capacity)} personas</p>` : ""}
       </div>
       <a class="btn btn-primary" href="#/aviso/${esc(item.id)}">Ver aviso</a>`;
     },

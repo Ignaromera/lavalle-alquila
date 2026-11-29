@@ -40,7 +40,8 @@ test("Busco: campos nuevos, detalle y filtro (los viejos «cualquiera» salen en
   assert.throws(() => validateSeekFields({ type: "quincho" }, now), /cuántas personas/);
   assert.throws(() => validateSeekFields({ type: "casa", wanted_date: "2026-11-27" }, now), /ya pasó/);
   assert.deepEqual(validateSeekFields({ type: "salon", people: "80", wanted_date: "2026-11-28" }, now), { type: "salon", people: 80, wanted_date: "2026-11-28" });
-  assert.deepEqual(validateSeekFields({ type: "cabana", people: "" }, now), { type: "cabana", people: null, wanted_date: null });
+  assert.throws(() => validateSeekFields({ type: "cabana", people: "" }, now), /cuántas personas/);
+  assert.deepEqual(validateSeekFields({ type: "cabana", people: "4" }, now), { type: "cabana", people: 4, wanted_date: null });
   assert.match(seekDetails({ people: 60, wanted_date: "2026-12-20" }), /^Para 60 personas · Fecha: domingo,? 20 de diciembre$/);
   const seeks = [{ type: "casa" }, { type: "quincho" }, { type: "cualquiera" }];
   assert.deepEqual(filterSeeks(seeks, "quincho").map((s) => s.type), ["quincho", "cualquiera"]);
@@ -168,6 +169,10 @@ test("Busco: formulario con tipo obligatorio, personas y fecha; lista con filtro
   assert.ok(type.required);
   assert.equal([...type.options].some((o) => o.value === "cualquiera"), false, "ya no hay «Cualquier cosa»");
   assert.ok([...type.options].some((o) => o.value === "cabana"), "está Cabaña");
+  type.value = "cabana";
+  type.dispatchEvent(new win.Event("change"));
+  assert.equal(view.querySelector("[data-testid=seek-people]").required, true, "cabaña pide personas");
+  assert.match(view.querySelector("[data-budget-label]").textContent, /por noche/);
   type.value = "quincho";
   type.dispatchEvent(new win.Event("change"));
   assert.equal(view.querySelector("[data-testid=seek-people]").required, true);
@@ -250,6 +255,7 @@ test("planes y «Cómo funciona» cuentan las reseñas y los 3 beneficios Pro", 
   assert.match(html, /Respuestas guardadas/);
   assert.match(html, /Reseñas \(para todos\)/);
   assert.match(html, /cabañas/);
+  assert.match(html, /por noche/);
   const { renderPlans } = await import("../src/pages/plans.js");
   const view = document.createElement("div");
   document.body.append(view);
@@ -259,5 +265,17 @@ test("planes y «Cómo funciona» cuentan las reseñas y los 3 beneficios Pro", 
   assert.match(pro, /Cartel con QR/);
   assert.match(pro, /Respuestas guardadas/);
   assert.doesNotMatch(view.querySelector("[data-testid=plan-plus]").textContent, /Cartel con QR/);
+  win.happyDOM.close();
+});
+
+test("demo: la cabaña de Julieta se muestra por noche y con capacidad", async () => {
+  const win = installDom();
+  const { listingCard } = await import("../src/cards.js");
+  const api = await import("../src/api.js");
+  const listing = await api.getListing(IDS.cabana);
+  assert.equal(listing.price_unit, "dia");
+  assert.equal(listing.capacity, 4);
+  assert.match(listingCard(listing), /por noche/);
+  assert.match(listingCard(listing), /Hasta 4 personas/);
   win.happyDOM.close();
 });

@@ -1,3 +1,5 @@
+import { isNightly, isVenue } from "./geo.js";
+
 export function givenName(fullName) {
   const name = String(fullName || "").trim().split(/\s+/)[0];
   return name || "";
@@ -53,11 +55,13 @@ export function offerLine(offer) {
 }
 
 export function priceLabel(listing) {
-  const venue = listing.type === "quincho" || listing.type === "salon";
-  if (venue) {
+  if (isVenue(listing.type)) {
     const prices = (listing.offers || []).map((offer) => Number(offer.price_ars)).filter((n) => Number.isFinite(n) && n > 0);
     const min = prices.length ? Math.min(...prices) : Number(listing.price_ars);
     return Number.isFinite(min) && min > 0 ? `desde ${formatArs(min)}` : "";
+  }
+  if (isNightly(listing.type)) {
+    return `${formatArs(listing.price_ars)} por noche`;
   }
   const unit = UNIT[listing.price_unit] || "mes";
   return `${formatArs(listing.price_ars)} / ${unit}`;

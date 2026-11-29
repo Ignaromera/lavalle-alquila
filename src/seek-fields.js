@@ -1,4 +1,4 @@
-import { ALL_TYPES, isVenue } from "./geo.js";
+import { ALL_TYPES, needsCapacity } from "./geo.js";
 
 /** Tipos que se pueden elegir en una búsqueda nueva (la lista de publicar: viviendas + quinchos y salones). */
 export const SEEK_TYPES = ALL_TYPES;
@@ -10,7 +10,7 @@ function todayInMendoza(now = new Date()) {
 
 /**
  * Valida los campos nuevos de «Busco» (mismas reglas que migration-cabana-busco.sql):
- * tipo obligatorio, personas obligatorio para quincho y salón (1 a 2000), fecha opcional y no pasada.
+ * tipo obligatorio, personas obligatorio para cabaña, quincho y salón (1 a 2000), fecha opcional y no pasada.
  */
 export function validateSeekFields(input = {}, now = new Date()) {
   const type = String(input.type || "");
@@ -18,7 +18,7 @@ export function validateSeekFields(input = {}, now = new Date()) {
   const rawPeople = String(input.people ?? "").replace(/\D/g, "");
   const people = rawPeople ? Number(rawPeople) : null;
   if (people != null && (people < 1 || people > 2000)) throw new Error("La cantidad de personas va de 1 a 2000");
-  if (isVenue(type) && people == null) throw new Error("Indicá para cuántas personas es");
+  if (needsCapacity(type) && people == null) throw new Error("Indicá para cuántas personas es");
   const rawDate = String(input.wanted_date || "").trim();
   let wanted_date = null;
   if (rawDate) {

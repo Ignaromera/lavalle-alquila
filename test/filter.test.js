@@ -50,9 +50,9 @@ test("por defecto los destacados van primero y después los más recientes", () 
 
 test("en menor y mayor precio el destacado no se pincha arriba", () => {
   const cheap = publicListings(createDemoStore(), { kind: "housing", sort: SORT_PRECIO_ASC });
-  // deptoJocoli es más barato pero está oculto por denuncias; el más barato visible es el terreno.
-  assert.equal(cheap[0].id, IDS.terreno);
-  assert.equal(cheap[0].price_ars, 150000);
+  // deptoJocoli es más barato pero está oculto por denuncias; el más barato visible es la cabaña (precio por noche).
+  assert.equal(cheap[0].id, IDS.cabana);
+  assert.equal(cheap[0].price_ars, 55000);
   assert.ok(cheap.at(-1).featured);
   const prices = cheap.map((row) => row.price_ars);
   assert.deepEqual(prices, [...prices].sort((a, b) => a - b));

@@ -80,6 +80,16 @@ export function isVenue(type) {
   return type === "quincho" || type === "salon";
 }
 
+/** Quinchos, salones y cabañas piden capacidad (y en «Busco», cantidad de personas). */
+export function needsCapacity(type) {
+  return isVenue(type) || type === "cabana";
+}
+
+/** Las cabañas se publican con precio por noche (en la base queda como unidad «dia»). */
+export function isNightly(type) {
+  return type === "cabana";
+}
+
 export function shiftsFor(priceUnit) {
   if (priceUnit === "dia") return ["dia"];
   if (priceUnit === "turno") return ["mediodia", "noche"];

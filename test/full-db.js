@@ -67,10 +67,11 @@ export async function fullDb(extra = []) {
     /** Aviso activo en Tulumaya (lo inserta la base, sin pasar por RLS). */
     async listing(owner, type = "casa", extra = {}) {
       const venue = type === "quincho" || type === "salon";
+      const nightly = type === "cabana";
       const row = {
         owner_id: owner, type, title: extra.title || "Aviso de prueba lindo", description: "Una descripción suficientemente larga.",
-        price_ars: 100000, price_unit: venue ? "dia" : "mes", district: "Villa Tulumaya", address: "San Martín 100",
-        lat: -32.7215, lng: -68.5958, capacity: venue ? (extra.capacity ?? 50) : (extra.capacity ?? null), ...extra,
+        price_ars: 100000, price_unit: venue || nightly ? "dia" : "mes", district: "Villa Tulumaya", address: "San Martín 100",
+        lat: -32.7215, lng: -68.5958, capacity: venue || nightly ? (extra.capacity ?? 50) : (extra.capacity ?? null), ...extra,
       };
       const cols = Object.keys(row);
       const { id } = (await db.query(

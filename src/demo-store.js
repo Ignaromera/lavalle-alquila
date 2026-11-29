@@ -4,7 +4,7 @@ import { redeemInMemory } from "./promo.js";
 import { assertReportReason, canReportAgain, clipReportDetails } from "./reports.js";
 import { validateSeekFields } from "./seek-fields.js";
 import { addDays, clock, hoursLabel, isoDay, normalizeWhatsapp, plusDaysISO } from "./format.js";
-import { AMENITY_IDS, DISTRICT_NAMES, isVenue, pointInLavalle } from "./geo.js";
+import { ALL_TYPES, AMENITY_IDS, DISTRICT_NAMES, isNightly, isVenue, needsCapacity, pointInLavalle } from "./geo.js";
 import { MAX_SAVED_REPLIES, PLANS, UNLIMITED, featuredCount, hasFeature, pickSubscription, planId } from "./plans.js";
 import { averageRating, shortName, validateReply, validateReview } from "./reviews.js";
 
@@ -281,13 +281,15 @@ export function createDemoStore() {
       type: "cabana",
       title: "Cabaña de adobe entre viñedos",
       description:
-        "Cabaña de un ambiente grande con dormitorio en entrepiso, cocina equipada y baño. Galería con vista a los viñedos y parrilla. Ideal para una pareja o una familia chica que quiera vivir tranquila cerca de Costa de Araujo.",
-      price_ars: 380000,
-      price_unit: "mes",
+        "Cabaña de un ambiente grande con dormitorio en entrepiso, cocina equipada y baño. Galería con vista a los viñedos y parrilla. Ideal para una pareja o una familia chica, un fin de semana o unas vacaciones cerca de Costa de Araujo.",
+      price_ars: 55000,
+      price_unit: "dia",
       district: "Costa de Araujo",
       address: "Calle La Primavera s/n, a 2 km de la plaza",
-      requirements: "Contrato por un año. Garantía propietaria o seguro de caución.",
+      requirements: "La seña se acuerda por WhatsApp al reservar. En los fines de semana largos, mínimo dos noches.",
       pets_allowed: true,
+      guarantee_required: false,
+      capacity: 4,
       lat: -32.7612,
       lng: -68.4021,
       photo_urls: ["demo/fotos/camino-rural.webp", "demo/fotos/vinedo-riego.webp"],
@@ -743,6 +745,7 @@ function normalizeOffers(rawOffers, fullDay) {
 function normalizeListingInput(input, existing) {
   const type = input.type || existing?.type;
   const venue = isVenue(type);
+  const nightly = isNightly(type);
   const amenities = (input.amenities || existing?.amenities || []).filter((id) => AMENITY_IDS.includes(id));
   const fullDay = venue && (input.price_unit === "dia" || (!input.price_unit && existing?.price_unit === "dia"));
   const offers = venue ? normalizeOffers(input.offers || existing?.offers, fullDay) : [];
@@ -752,20 +755,20 @@ function normalizeListingInput(input, existing) {
     title: String(input.title ?? existing?.title ?? "").trim(),
     description: String(input.description ?? existing?.description ?? "").trim(),
     price_ars: venue ? Math.min(...offers.map((offer) => offer.price_ars)) : Number(input.price_ars ?? existing?.price_ars),
-    price_unit: venue ? (fullDay ? "dia" : "turno") : "mes",
+    price_unit: venue ? (fullDay ? "dia" : "turno") : nightly ? "dia" : "mes",
     district: input.district || existing?.district,
     address,
     requirements: String(input.requirements ?? existing?.requirements ?? "").trim(),
     pets_allowed: venue ? false : Boolean(input.pets_allowed),
     guarantee_required: venue ? false : Boolean(input.guarantee_required),
-    capacity: venue ? Number(input.capacity ?? existing?.capacity) : null,
+    capacity: needsCapacity(type) ? Number(input.capacity ?? existing?.capacity) : null,
     amenities: venue ? amenities : [],
     offers,
     lat: Number(input.lat ?? existing?.lat),
     lng: Number(input.lng ?? existing?.lng),
     photo_urls: input.photo_urls || existing?.photo_urls || [],
   };
-  if (!["casa", "departamento", "local", "terreno", "quincho", "salon"].includes(listing.type)) {
+  if (!ALL_TYPES.some((item) => item.id === listing.type)) {
     throw new Error("Elegí el tipo de aviso");
   }
   if (listing.title.length < 8 || listing.title.length > 80) throw new Error("El título tiene que tener entre 8 y 80 caracteres");
@@ -780,7 +783,7 @@ function normalizeListingInput(input, existing) {
   if (!pointInLavalle(listing.lat, listing.lng)) {
     throw new Error("La ubicación tiene que estar dentro del departamento de Lavalle");
   }
-  if (venue) {
+  if (needsCapacity(type)) {
     if (!Number.isInteger(listing.capacity) || listing.capacity < 1 || listing.capacity > 2000) {
       throw new Error("Indicá la capacidad del lugar");
     }

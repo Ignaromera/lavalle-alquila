@@ -5,7 +5,7 @@ import { demoNoticeHtml } from "../demo-ui.js";
 import { authBoxHtml, bindAuth, demoLoginsHtml } from "./auth-ui.js";
 import { DEMO_LOGIN } from "../api.js";
 import { esc, formatArs, formatWhen, isoDay, parseMoney, seekWaText, typeLabel, typeWithArticle, waLink } from "../format.js";
-import { DISTRICT_NAMES, isVenue } from "../geo.js";
+import { DISTRICT_NAMES, isNightly, isVenue, needsCapacity } from "../geo.js";
 import { SEEK_TYPES, filterSeeks, seekDetails } from "../seek-fields.js";
 import { setPageMeta } from "../meta.js";
 import { bindShare, seekUrl, shareFallbackHtml } from "../share.js";
@@ -143,7 +143,7 @@ export async function renderSeekNew(view, route, session) {
           <input name="wanted_date" type="date" min="${isoDay(new Date())}" data-testid="seek-date" />
         </label>
       </div>
-      <p class="fine" data-people-hint hidden>Para quinchos y salones, decinos cuántos son: así te escriben los que tienen lugar.</p>
+      <p class="fine" data-people-hint hidden>Para cabañas, quinchos y salones, decinos cuántos son: así te escriben los que tienen lugar.</p>
       <label class="field">Distrito
         <select name="district">${districtOptions(defaults.district, "Cualquier distrito de Lavalle")}</select>
       </label>
@@ -158,12 +158,17 @@ export async function renderSeekNew(view, route, session) {
   const form = view.querySelector("[data-testid=seek-form]");
   form.elements.type.value = defaults.type;
   const syncType = () => {
-    const venue = isVenue(form.elements.type.value);
-    form.elements.people.required = venue;
-    view.querySelector("[data-people-opt]").hidden = venue;
-    view.querySelector("[data-people-hint]").hidden = !venue;
-    view.querySelector("[data-budget-label]").textContent = venue ? "Presupuesto por día o turno" : "Presupuesto por mes";
-    form.elements.people.placeholder = venue ? "Ej.: 50" : "Ej.: 4";
+    const type = form.elements.type.value;
+    const needPeople = needsCapacity(type);
+    form.elements.people.required = needPeople;
+    view.querySelector("[data-people-opt]").hidden = needPeople;
+    view.querySelector("[data-people-hint]").hidden = !needPeople;
+    view.querySelector("[data-budget-label]").textContent = isNightly(type)
+      ? "Presupuesto por noche"
+      : isVenue(type)
+        ? "Presupuesto por día o turno"
+        : "Presupuesto por mes";
+    form.elements.people.placeholder = isVenue(type) ? "Ej.: 50" : "Ej.: 4";
   };
   form.elements.type.addEventListener("change", syncType);
   syncType();

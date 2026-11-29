@@ -55,7 +55,7 @@ export function howHtml() {
       <ol class="how-steps">
         <li><strong>Creá tu cuenta.</strong> Con tu mail y una contraseña, o con Google. Te mandamos un mail para confirmarla. Tu mail nunca se muestra en el sitio.</li>
         <li><strong>Completá tu nombre y WhatsApp.</strong> Es el número al que te van a escribir.</li>
-        <li><strong>Cargá el aviso.</strong> Tipo, precio, dirección, el punto en el mapa (dentro de Lavalle) y buenas fotos.</li>
+        <li><strong>Cargá el aviso.</strong> Tipo, precio, dirección, el punto en el mapa (dentro de Lavalle) y buenas fotos. En las cabañas el precio es por noche y hay que indicar para cuántas personas es.</li>
         <li><strong>Listo, ya está publicado.</strong> Dura 60 días y lo renovás desde «Yo» con un toque. Cuando lo alquilás, marcalo como alquilado.</li>
       </ol>
       <h3>Planes</h3>

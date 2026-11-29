@@ -100,7 +100,11 @@ async function renderCatalog(view, route, config) {
             <option value="si"${filters.guarantee === "si" ? " selected" : ""}>Pide garantía</option>
             <option value="no"${filters.guarantee === "no" ? " selected" : ""}>Sin garantía</option>
           </select>
-        </label>` : `
+        </label>
+        <label class="field">Capacidad mínima
+          <input name="capacidad" inputmode="numeric" placeholder="Ej. 4" value="${esc(filters.minCapacity)}" />
+        </label>
+        <p class="fine">En las cabañas el precio es por noche y se indica para cuántas personas es.</p>` : `
         <label class="field">Capacidad mínima
           <input name="capacidad" inputmode="numeric" placeholder="Ej. 30" value="${esc(filters.minCapacity)}" />
         </label>

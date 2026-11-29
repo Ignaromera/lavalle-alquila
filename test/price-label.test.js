@@ -33,3 +33,9 @@ test("una vivienda sigue mostrando el precio por mes", () => {
   const listing = { type: "casa", price_ars: 450000, price_unit: "mes", offers: [] };
   assert.equal(priceLabel(listing), `${formatArs(450000)} / mes`);
 });
+
+test("una cabaña muestra el precio por noche", () => {
+  const listing = { type: "cabana", price_ars: 55000, price_unit: "dia", offers: [], capacity: 4 };
+  assert.equal(priceLabel(listing), `${formatArs(55000)} por noche`);
+  assert.doesNotMatch(priceLabel(listing), /mes/);
+});

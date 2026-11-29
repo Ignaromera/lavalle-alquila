@@ -13,7 +13,7 @@ import { demoNoticeHtml } from "../demo-ui.js";
 import { authBoxHtml, bindAuth, demoLoginsHtml } from "./auth-ui.js";
 import { DEMO_LOGIN } from "../api.js";
 import { esc, parseMoney } from "../format.js";
-import { AMENITIES, HOUSING_TYPES, VENUE_TYPES, isVenue, pointInLavalle } from "../geo.js";
+import { AMENITIES, HOUSING_TYPES, VENUE_TYPES, isNightly, isVenue, needsCapacity, pointInLavalle } from "../geo.js";
 import { mountMap } from "../map.js";
 import { photoUrl } from "../api.js";
 import { activeCount, canPublishMore, planNote, planOf } from "../plans.js";
@@ -81,10 +81,10 @@ export async function renderPublish(view, route, session, hooks = {}) {
       <label class="field">Descripción
         <textarea name="description" maxlength="2000" required placeholder="Contá cómo es, qué tiene y cuándo se puede ver.">${esc(existing?.description || "")}</textarea>
       </label>
-      <label class="field" data-price ${kind === "venue" ? "hidden" : ""}>Precio por mes, en pesos
-        <input name="price" inputmode="numeric" placeholder="450000" value="${existing && !isVenue(existing.type) ? esc(existing.price_ars) : ""}" />
+      <label class="field" data-price ${kind === "venue" ? "hidden" : ""}><span data-price-label>${existing && isNightly(existing.type) ? "Precio por noche, en pesos" : "Precio por mes, en pesos"}</span>
+        <input name="price" inputmode="numeric" placeholder="${existing && isNightly(existing.type) ? "55000" : "450000"}" value="${existing && !isVenue(existing.type) ? esc(existing.price_ars) : ""}" />
       </label>
-      <p class="fine" data-month ${kind === "venue" ? "hidden" : ""}>El precio de casas, departamentos, cabañas, locales y terrenos es por mes.</p>
+      <p class="fine" data-month ${kind === "venue" ? "hidden" : ""} data-price-hint>${existing && isNightly(existing.type) ? "El precio de las cabañas es por noche." : "El precio de casas, departamentos, locales y terrenos es por mes. Las cabañas van por noche."}</p>
       <label class="field">Distrito
         <select name="district">${districtOptions(existing?.district || "", "Elegí un distrito")}</select>
       </label>
@@ -99,6 +99,9 @@ export async function renderPublish(view, route, session, hooks = {}) {
         <label class="checkline"><input type="checkbox" name="pets" ${existing?.pets_allowed ? "checked" : ""} /> Acepta mascotas</label>
         <label class="checkline"><input type="checkbox" name="guarantee" ${existing ? (existing.guarantee_required ? "checked" : "") : "checked"} /> Pide garantía</label>
       </div>
+      <label class="field" data-capacity ${existing && needsCapacity(existing.type) ? "" : "hidden"}>Capacidad (cantidad de personas)
+        <input name="capacity" inputmode="numeric" placeholder="${existing && isVenue(existing.type) ? "40" : "4"}" value="${existing?.capacity ? esc(existing.capacity) : ""}" data-testid="publish-capacity" />
+      </label>
       <div data-venue ${kind === "housing" ? "hidden" : ""}>
         <fieldset class="slot-editor" data-testid="slot-editor">
           <legend>Horarios y precios</legend>
@@ -111,9 +114,6 @@ export async function renderPublish(view, route, session, hooks = {}) {
           <div data-offer-rows></div>
           <button type="button" class="btn btn-ghost" data-add-offer>Agregar turno</button>
         </fieldset>
-        <label class="field">Capacidad
-          <input name="capacity" inputmode="numeric" placeholder="40" value="${existing?.capacity ? esc(existing.capacity) : ""}" />
-        </label>
         <fieldset class="checks">
           <legend>Comodidades</legend>
           ${AMENITIES.map((item) => `<label class="checkline"><input type="checkbox" name="amenities" value="${item.id}" ${(existing?.amenities || []).includes(item.id) ? "checked" : ""} /> ${item.label}</label>`).join("")}
@@ -238,6 +238,26 @@ export async function renderPublish(view, route, session, hooks = {}) {
     typeSelect.innerHTML = types.map((type) => `<option value="${type.id}"${type.id === current ? " selected" : ""}>${type.label}</option>`).join("");
     if (![...typeSelect.options].some((option) => option.selected)) typeSelect.selectedIndex = 0;
   };
+  const paintTypeExtras = () => {
+    const type = typeSelect.value;
+    const cabana = isNightly(type);
+    const showCapacity = needsCapacity(type);
+    const priceLabel = form.querySelector("[data-price-label]");
+    const priceHint = form.querySelector("[data-price-hint]");
+    const priceInput = form.querySelector("[name=price]");
+    const cap = form.querySelector("[data-capacity]");
+    const capInput = form.querySelector("[name=capacity]");
+    if (priceLabel) priceLabel.textContent = cabana ? "Precio por noche, en pesos" : "Precio por mes, en pesos";
+    if (priceHint) priceHint.textContent = cabana
+      ? "El precio de las cabañas es por noche."
+      : "El precio de casas, departamentos, locales y terrenos es por mes. Las cabañas van por noche.";
+    if (priceInput) priceInput.placeholder = cabana ? "55000" : "450000";
+    if (cap) cap.hidden = !showCapacity;
+    if (capInput) {
+      capInput.required = showCapacity;
+      capInput.placeholder = isVenue(type) ? "40" : "4";
+    }
+  };
   const paintKind = () => {
     for (const [selector, hidden] of [
       ["[data-housing]", currentKind === "venue"],
@@ -252,8 +272,10 @@ export async function renderPublish(view, route, session, hooks = {}) {
       button.classList.toggle("is-on", button.dataset.kind === currentKind);
     });
     paintTypes();
+    paintTypeExtras();
     paintUpsell();
   };
+  typeSelect.addEventListener("change", paintTypeExtras);
   paintKind();
 
   const paintThumbs = () => {
@@ -352,19 +374,20 @@ export async function renderPublish(view, route, session, hooks = {}) {
       }
       const type = String(data.get("type") || "");
       const venue = isVenue(type);
+      const nightly = isNightly(type);
       const offers = venue ? readOffers() : [];
       const fields = {
         type,
         title: String(data.get("title") || ""),
         description: String(data.get("description") || ""),
         price_ars: venue ? Math.min(...offers.map((offer) => offer.price_ars)) : parseMoney(data.get("price")),
-        price_unit: venue ? (offerMode === "dia" ? "dia" : "turno") : "mes",
+        price_unit: venue ? (offerMode === "dia" ? "dia" : "turno") : nightly ? "dia" : "mes",
         district: String(data.get("district") || ""),
         address: String(data.get("address") || ""),
         requirements: String(data.get("requirements") || ""),
         pets_allowed: !venue && data.get("pets") === "on",
         guarantee_required: !venue && data.get("guarantee") === "on",
-        capacity: venue ? Number(String(data.get("capacity") || "").replace(/\D/g, "")) : null,
+        capacity: needsCapacity(type) ? Number(String(data.get("capacity") || "").replace(/\D/g, "")) : null,
         amenities: venue ? data.getAll("amenities").map(String) : [],
         offers,
         lat: picked?.lat,

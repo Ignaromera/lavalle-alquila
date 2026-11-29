@@ -77,7 +77,7 @@ export async function renderDetail(view, route, session) {
       <p class="owner">${ownerLine(listing, listingCount)}</p>
       <div class="row"><button type="button" class="btn btn-ghost" data-share data-testid="share">${icon("share")} Compartir</button></div>
       <div class="chips">
-        ${venue && listing.capacity ? `<span class="chip">Hasta ${esc(listing.capacity)} personas</span>` : ""}
+        ${listing.capacity ? `<span class="chip">Hasta ${esc(listing.capacity)} personas</span>` : ""}
         ${(listing.amenities || []).map((id) => `<span class="chip">${esc(amenityLabel(id))}</span>`).join("")}
         ${venue ? "" : `<span class="chip">${listing.pets_allowed ? "Acepta mascotas" : "Sin mascotas"}</span>`}
         ${venue ? "" : `<span class="chip">${listing.guarantee_required ? "Pide garantía" : "Sin garantía"}</span>`}
