@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Window } from "happy-dom";
-import { parseAuthLinkParams, validatePasswords } from "../src/api.js";
+import { clearPasswordRecovery, markPasswordRecovery, parseAuthLinkParams, validatePasswords } from "../src/api.js";
 import { authBoxHtml, bindAuth, bindPasswordForm, headerAccountLabel, recoveryPasswordHtml } from "../src/pages/auth-ui.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -21,6 +21,8 @@ function installDom(url = "https://lavallealquila.com.ar/?demo=1#/cuenta") {
   globalThis.sessionStorage = win.sessionStorage;
   globalThis.location = win.location;
   globalThis.history = win.history;
+  globalThis.FormData = win.FormData;
+  globalThis.Event = win.Event;
   try { globalThis.getComputedStyle = win.getComputedStyle.bind(win); } catch { /* node ya trae uno */ }
   return win;
 }
@@ -129,6 +131,18 @@ test("mi cuenta muestra Cerrar sesión arriba, junto al saludo, y también abajo
   assert.equal(view.querySelectorAll("[data-logout]").length, 2);
   assert.match(view.querySelector(".account-welcome").textContent, /Hola,/);
   assert.equal(view.textContent.includes("Salir"), false);
+  const profile = view.querySelector("[data-testid=profile-form]");
+  const panel = view.querySelector("[data-testid=password-panel]");
+  const form = view.querySelector("[data-testid=password-form]");
+  assert.ok(profile, "tiene que estar el formulario de perfil");
+  assert.ok(panel, "tiene que estar el bloque de contraseña");
+  const kids = [...view.children];
+  const profileAt = kids.indexOf(profile);
+  assert.equal(kids[profileAt + 1]?.getAttribute("data-testid"), "password-panel", "el enlace de contraseña va debajo de Guardar perfil");
+  assert.equal(view.querySelector("[data-testid=password-open]").textContent.trim(), "Cambiar contraseña");
+  assert.equal(form.hidden, true);
+  assert.equal(form.classList.contains("auth-box"), false);
+  assert.equal(view.querySelector(".password-edit h2"), null);
   win.happyDOM.close();
 });
 
@@ -138,6 +152,70 @@ test("el formulario de contraseña nueva aparece en la cuenta cuando hay que cre
   const form = document.querySelector("[data-testid=password-form]");
   assert.ok(form);
   assert.ok(form.querySelector("input[name=repeat]"));
+  win.happyDOM.close();
+});
+
+test("en Mi cuenta la contraseña queda detrás de un enlace discreto", async () => {
+  const win = installDom();
+  document.body.innerHTML = recoveryPasswordHtml();
+  bindPasswordForm(document.body, async () => {});
+  const form = document.querySelector("[data-testid=password-form]");
+  const toggle = document.querySelector("[data-testid=password-open]");
+  assert.ok(toggle);
+  assert.equal(toggle.textContent.trim(), "Cambiar contraseña");
+  assert.equal(form.hidden, true);
+  assert.equal(toggle.getAttribute("aria-expanded"), "false");
+  assert.equal(form.querySelector("h2"), null);
+  assert.equal(form.classList.contains("auth-box"), false);
+  assert.match(form.querySelector(".fine").textContent, /todavía no tiene contraseña/);
+  const save = form.querySelector("button[type=submit]");
+  assert.equal(save.textContent, "Guardar contraseña");
+  assert.equal(save.classList.contains("btn-primary"), false);
+  assert.ok(save.classList.contains("btn-ghost"));
+  toggle.click();
+  assert.equal(form.hidden, false);
+  assert.equal(toggle.getAttribute("aria-expanded"), "true");
+  form.querySelector("[name=password]").value = "suficiente";
+  form.querySelector("[name=repeat]").value = "suficiente";
+  document.querySelector("[data-testid=password-cancel]").click();
+  assert.equal(form.hidden, true);
+  assert.equal(toggle.getAttribute("aria-expanded"), "false");
+  assert.equal(form.querySelector("[name=password]").value, "");
+  document.body.innerHTML = recoveryPasswordHtml({ hasPassword: false });
+  assert.equal(document.querySelector("[data-testid=password-open]").textContent.trim(), "Crear contraseña");
+  win.happyDOM.close();
+});
+
+test("si venís de recuperar la contraseña, el formulario ya está abierto", () => {
+  const win = installDom();
+  markPasswordRecovery();
+  document.body.innerHTML = recoveryPasswordHtml();
+  bindPasswordForm(document.body, async () => {});
+  const form = document.querySelector("[data-testid=password-form]");
+  assert.equal(form.hidden, false);
+  assert.equal(document.querySelector("[data-testid=password-open]").getAttribute("aria-expanded"), "true");
+  assert.match(form.querySelector(".fine").textContent, /contraseña nueva/);
+  clearPasswordRecovery();
+  win.happyDOM.close();
+});
+
+test("al guardar la contraseña se cierra el formulario", async () => {
+  const win = installDom();
+  document.body.innerHTML = recoveryPasswordHtml({ open: true });
+  let resolveReady;
+  const ready = new Promise((resolve) => { resolveReady = resolve; });
+  bindPasswordForm(document.body, async () => { resolveReady("ok"); });
+  const form = document.querySelector("[data-testid=password-form]");
+  assert.equal(form.hidden, false);
+  form.querySelector("[name=password]").value = "suficiente";
+  form.querySelector("[name=repeat]").value = "suficiente";
+  form.querySelector("button[type=submit]").click();
+  const result = await Promise.race([
+    ready,
+    new Promise((_, reject) => setTimeout(() => reject(new Error("no se terminó de guardar la contraseña")), 1000)),
+  ]);
+  assert.equal(result, "ok");
+  assert.equal(form.hidden, true);
   win.happyDOM.close();
 });
 

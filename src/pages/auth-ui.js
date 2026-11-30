@@ -254,37 +254,76 @@ export function bindAuth(root, onReady) {
   });
 }
 
-export function recoveryPasswordHtml() {
-  const title = isPasswordRecovery() ? "Elegí tu contraseña nueva" : "Creá o cambiá tu contraseña";
+export function recoveryPasswordHtml(options = {}) {
+  const open = options.open ?? isPasswordRecovery();
+  const hasPassword = options.hasPassword !== false;
+  const label = hasPassword ? "Cambiar contraseña" : "Crear contraseña";
   const help = isPasswordRecovery()
     ? "Poné una contraseña nueva (mínimo 8 caracteres) para entrar las próximas veces."
     : "Si entraste con Google o tu cuenta todavía no tiene contraseña, podés crearla acá.";
-  return `<form class="auth-box" data-password-form data-testid="password-form">
-    <h2>${title}</h2>
-    <p>${help}</p>
-    ${passwordField("Contraseña nueva", 'name="password" required autocomplete="new-password" minlength="8" placeholder="Mínimo 8 caracteres"')}
-    ${passwordField("Repetir contraseña", 'name="repeat" required autocomplete="new-password" minlength="8"')}
-    <div class="sheet-actions">
-      <button class="btn btn-primary btn-block" type="submit">Guardar contraseña</button>
-    </div>
-  </form>`;
+  return `<div class="password-edit" data-password-panel data-testid="password-panel">
+    <button type="button" class="password-edit-toggle" data-password-open data-testid="password-open" aria-expanded="${open ? "true" : "false"}" aria-controls="password-form">${label}</button>
+    <form id="password-form" class="password-edit-form" data-password-form data-testid="password-form"${open ? "" : " hidden"}>
+      <p class="fine">${help}</p>
+      ${passwordField("Contraseña nueva", 'name="password" required autocomplete="new-password" minlength="8" placeholder="Mínimo 8 caracteres"')}
+      ${passwordField("Repetir contraseña", 'name="repeat" required autocomplete="new-password" minlength="8"')}
+      <div class="password-edit-actions">
+        <button class="btn btn-ghost" type="submit">Guardar contraseña</button>
+        <button class="password-edit-cancel" type="button" data-password-cancel data-testid="password-cancel">Cancelar</button>
+      </div>
+    </form>
+  </div>`;
+}
+
+function resetPasswordFields(form) {
+  form.reset();
+  form.querySelectorAll(".password-wrap input").forEach((input) => {
+    input.type = "password";
+  });
+  form.querySelectorAll("[data-password-toggle]").forEach((button) => {
+    button.setAttribute("aria-label", "Mostrar contraseña");
+    button.setAttribute("aria-pressed", "false");
+    button.innerHTML = icon("eye");
+  });
+}
+
+function setPasswordFormOpen(panel, form, open) {
+  form.hidden = !open;
+  panel?.querySelector("[data-password-open]")?.setAttribute("aria-expanded", open ? "true" : "false");
+  if (!open) resetPasswordFields(form);
 }
 
 export function bindPasswordForm(root, onReady) {
   const form = root.querySelector("[data-password-form]");
   if (!form) return;
+  const panel = form.closest("[data-password-panel]") || root.querySelector("[data-password-panel]");
+  const openBtn = panel?.querySelector("[data-password-open]");
+  const cancelBtn = form.querySelector("[data-password-cancel]");
   bindPasswordToggles(form);
+  openBtn?.addEventListener("click", () => {
+    const next = form.hidden;
+    setPasswordFormOpen(panel, form, next);
+    if (next && typeof window !== "undefined" && !window.happyDOM) {
+      form.querySelector("input[name=password]")?.focus();
+    }
+  });
+  cancelBtn?.addEventListener("click", () => setPasswordFormOpen(panel, form, false));
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const data = new FormData(form);
     try {
+      const data = new FormData(form);
       await updatePassword(String(data.get("password") || ""), String(data.get("repeat") || ""));
       toast("Contraseña guardada. Las próximas veces podés entrar con tu mail y esa contraseña.");
+      setPasswordFormOpen(panel, form, false);
       await onReady();
     } catch (error) {
       toast(error.message);
     }
   });
+  if (!form.hidden && typeof window !== "undefined" && !window.happyDOM) {
+    form.scrollIntoView?.({ block: "nearest" });
+    form.querySelector("input[name=password]")?.focus();
+  }
 }
 
 export function demoLoginsHtml(accounts) {
