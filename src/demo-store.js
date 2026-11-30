@@ -607,14 +607,14 @@ export function emptyStore() {
   return { profiles: [], listings: [], slots: [], requests: [], reports: [], seeks: [], stats: [], subscriptions: [], ...extrasStore() };
 }
 
-/** Arrepentimientos y códigos de regalo del modo ejemplo (LAVALLE5: 15 días de Pro, 5 usos). */
+/** Arrepentimientos y códigos de regalo del modo ejemplo (DEMO15: 15 días de Pro, 5 usos). */
 function extrasStore() {
   return {
     regrets: [],
     promoGrants: [],
     reviews: [],
     savedReplies: [],
-    promoCodes: { LAVALLE5: { plan_id: "pro", days: 15, max_uses: 5, used: 0, enabled: true, expires_at: null } },
+    promoCodes: { DEMO15: { plan_id: "pro", days: 15, max_uses: 5, used: 0, enabled: true, expires_at: null } },
   };
 }
 

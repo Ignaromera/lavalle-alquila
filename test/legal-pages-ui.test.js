@@ -86,7 +86,7 @@ test("código de regalo: normaliza, cupo de 5, una vez por cuenta y por mail, 15
   assert.equal(canShowCodeBox({ plan: "pro" }, null), false);
 });
 
-test("código de regalo en Planes (modo ejemplo): LAVALLE5 pasa a Pro y la cajita desaparece", async () => {
+test("código de regalo en Planes (modo ejemplo): DEMO15 pasa a Pro y la cajita desaparece", async () => {
   const win = installDom();
   const api = await import("../src/api.js");
   const { renderPlans } = await import("../src/pages/plans.js");
@@ -117,6 +117,6 @@ test("código de regalo en Planes (modo ejemplo): LAVALLE5 pasa a Pro y la cajit
   await renderAccount(account, route, after);
   assert.equal(account.querySelector("[data-testid=code-box]"), null);
   assert.match(account.querySelector("[data-testid=promo-note]").textContent, /Pro de regalo/);
-  await assert.rejects(api.redeemPromoCode("LAVALLE5"), /Ya usaste/);
+  await assert.rejects(api.redeemPromoCode("DEMO15"), /Ya usaste/);
   win.happyDOM.close();
 });

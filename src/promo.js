@@ -4,7 +4,7 @@
  */
 const DAY = 86400000;
 
-/** «lavalle 5» → «LAVALLE5». Igual que la base: solo letras y números, en mayúsculas. */
+/** «demo 15» → «DEMO15». Igual que la base: solo letras y números, en mayúsculas. */
 export function normalizeCode(value) {
   return String(value || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
 }
