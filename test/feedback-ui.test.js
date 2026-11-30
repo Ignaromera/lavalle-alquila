@@ -33,7 +33,8 @@ test("el formulario aclara cómo mandar una captura, sin aceptar archivos", () =
   const win = mount(feedbackFormHtml());
   const hint = win.document.querySelector("[data-testid=feedback-capture-hint]");
   assert.ok(hint);
-  assert.equal(hint.textContent, "¿Querés mandarnos una captura? Dejá tu mail y te respondemos para que nos la envíes.");
+  assert.equal(hint.textContent, "Si querés mandarnos una captura, escribinos a lavallealquila@gmail.com.");
+  assert.equal(hint.querySelector("a").getAttribute("href"), "mailto:lavallealquila@gmail.com");
   assert.ok(hint.classList.contains("fine"));
   assert.equal(win.document.querySelector("input[type=file]"), null);
   win.happyDOM.close();

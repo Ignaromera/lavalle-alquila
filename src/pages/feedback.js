@@ -2,7 +2,7 @@ import { isDemo, sendFeedback } from "../api.js";
 import { bindEmailFields, validateEmailFields } from "../email.js";
 import { esc } from "../format.js";
 import { FEEDBACK_MAX, feedbackWaitMs, markFeedbackSent } from "../feedback.js";
-import { sessionEmail } from "./auth-ui.js";
+import { sessionEmail, SUPPORT_MAIL } from "./auth-ui.js";
 
 export function feedbackFormHtml(email = "") {
   return `<form class="stack feedback-form" data-feedback-form data-testid="feedback-form" novalidate>
@@ -17,8 +17,8 @@ export function feedbackFormHtml(email = "") {
     <label class="field">Tu mail <span class="muted">(opcional, si querés respuesta)</span>
       <input type="email" name="email" autocomplete="email" inputmode="email" maxlength="200" value="${esc(email)}" data-email-input data-email-optional data-testid="feedback-email" />
       <p class="field-error" data-email-error role="alert" hidden></p>
-      <p class="fine" data-testid="feedback-capture-hint">¿Querés mandarnos una captura? Dejá tu mail y te respondemos para que nos la envíes.</p>
     </label>
+    <p class="fine" data-testid="feedback-capture-hint">Si querés mandarnos una captura, escribinos a <a href="mailto:${SUPPORT_MAIL}">${SUPPORT_MAIL}</a>.</p>
     <label class="hp" aria-hidden="true">No completar <input name="website" tabindex="-1" autocomplete="off" /></label>
     <p class="form-error error" data-feedback-error role="alert" hidden></p>
     <button class="btn btn-primary btn-block" type="submit" data-testid="feedback-submit">Enviar</button>
