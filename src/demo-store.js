@@ -2,7 +2,7 @@ import { applyFilters, isPublicListing } from "./filter.js";
 import { normalizeRegret, regretCode } from "./regret.js";
 import { redeemInMemory } from "./promo.js";
 import { assertReportReason, canReportAgain, clipReportDetails } from "./reports.js";
-import { validateSeekFields } from "./seek-fields.js";
+import { normalizeSeek, validateSeekFields } from "./seek-fields.js";
 import { addDays, clock, hoursLabel, isoDay, normalizeWhatsapp, optionalWhatsapp, plusDaysISO } from "./format.js";
 import { ALL_TYPES, AMENITY_IDS, DISTRICT_NAMES, isNightly, isVenue, needsCapacity, pointInLavalle } from "./geo.js";
 import { MAX_SAVED_REPLIES, PLANS, UNLIMITED, featuredCount, hasFeature, pickSubscription, planId } from "./plans.js";
@@ -424,11 +424,17 @@ export function createDemoStore() {
       id: "ffffffff-ffff-4fff-8fff-000000000001",
       owner_id: IDS.pedro,
       type: "casa",
+      types: ["casa", "departamento"],
       district: "Villa Tulumaya",
+      districts: ["Villa Tulumaya", "El Vergel"],
+      stay_kind: "para_vivir",
+      urgency: "ya",
       budget_ars: 450000,
-      note: "Familia con una perra mediana. Buscamos patio. También miramos El Vergel.",
+      note: "Familia con una perra mediana. Buscamos patio o un departamento en planta baja.",
       people: 4,
       wanted_date: null,
+      check_in: null,
+      check_out: null,
       status: "active",
       created_at: addDays(-3).toISOString(),
       expires_at: plusDaysISO(40),
@@ -437,11 +443,17 @@ export function createDemoStore() {
       id: "ffffffff-ffff-4fff-8fff-000000000002",
       owner_id: IDS.ana,
       type: "local",
+      types: ["local"],
       district: "Villa Tulumaya",
+      districts: ["Villa Tulumaya"],
+      stay_kind: "para_vivir",
+      urgency: "proximo_mes",
       budget_ars: 300000,
       note: "Busco un local chico para peluquería, con vidriera a la calle.",
       people: null,
       wanted_date: null,
+      check_in: null,
+      check_out: null,
       status: "active",
       created_at: addDays(-1).toISOString(),
       expires_at: plusDaysISO(35),
@@ -450,11 +462,17 @@ export function createDemoStore() {
       id: "ffffffff-ffff-4fff-8fff-000000000003",
       owner_id: IDS.hugo,
       type: "quincho",
+      types: ["quincho", "salon"],
       district: null,
+      districts: [],
+      stay_kind: "por_dias",
+      urgency: "proximo_mes",
       budget_ars: 250000,
       note: "Cumpleaños de 15 de mi hija. Necesitamos pileta y lugar para un DJ.",
       people: 60,
       wanted_date: isoDay(addDays(24)),
+      check_in: isoDay(addDays(24)),
+      check_out: isoDay(addDays(24)),
       status: "active",
       created_at: addDays(0).toISOString(),
       expires_at: plusDaysISO(59),
@@ -646,7 +664,7 @@ export function hydrateListing(store, listing) {
 function hydrateSeek(store, seek) {
   const owner = findProfile(store, seek.owner_id);
   return {
-    ...seek,
+    ...normalizeSeek(seek),
     owner_name: owner?.full_name || "",
     whatsapp: owner?.whatsapp || "",
     example: true,
@@ -1006,8 +1024,7 @@ export function addSeek(store, ownerId, input) {
   assertProfileReady(person);
   const active = store.seeks.filter((item) => item.owner_id === ownerId && item.status === "active" && new Date(item.expires_at) > new Date());
   if (active.length >= MAX_SEEKS) throw new Error("Ya tenés varias búsquedas activas. Renová o borrá una.");
-  const { type, people, wanted_date } = validateSeekFields(input);
-  if (input.district) assertDistrict(input.district);
+  const fields = validateSeekFields(input);
   const note = String(input.note || "").trim();
   if (note.length < 10) throw new Error("Contá en una frase qué necesitás");
   const budget = Number(input.budget_ars);
@@ -1015,12 +1032,18 @@ export function addSeek(store, ownerId, input) {
   const seek = {
     id: crypto.randomUUID(),
     owner_id: ownerId,
-    type,
-    district: input.district || null,
+    type: fields.type,
+    types: fields.types,
+    district: fields.district,
+    districts: fields.districts,
+    stay_kind: fields.stay_kind,
+    urgency: fields.urgency,
     budget_ars: budget,
     note,
-    people,
-    wanted_date,
+    people: fields.people,
+    wanted_date: fields.wanted_date,
+    check_in: fields.check_in,
+    check_out: fields.check_out,
     status: "active",
     created_at: new Date().toISOString(),
     expires_at: plusDaysISO(60),

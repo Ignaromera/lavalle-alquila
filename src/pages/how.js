@@ -37,7 +37,7 @@ export function howHtml() {
         <li><strong>Abrí el aviso que te guste.</strong> Vas a ver fotos, precio, requisitos, la ubicación aproximada, cómo llegar y las reseñas de quienes ya alquilaron.</li>
         <li><strong>Escribile por WhatsApp.</strong> El botón abre un chat directo con quien publicó. Nosotros no intervenimos en la charla ni en el acuerdo.</li>
         <li><strong>¿Quincho o salón?</strong> Algunos tienen turnero: elegís el día o el turno libre y mandás el pedido de reserva.</li>
-        <li><strong>¿No encontrás lo que buscás?</strong> Publicá un <a href="#/busco">«Busco alquiler»</a>: elegí el tipo de lugar, para cuántas personas y, si querés, la fecha. Te escriben los dueños que tengan algo.</li>
+        <li><strong>¿No encontrás lo que buscás?</strong> Publicá un <a href="#/busco">«Busco alquiler»</a>: marcá qué tipos de lugar te sirven, en qué distritos, si es para vivir o por días, y para cuándo lo necesitás. Te escriben los dueños que tengan algo.</li>
         <li><strong>Después, dejá tu reseña.</strong> Con tu cuenta, de 1 a 5 estrellas y un comentario. Ayuda a los que vienen atrás.</li>
       </ol>
       <aside class="how-safety">
@@ -68,7 +68,7 @@ export function howHtml() {
       <p>Para quinchos y salones: marcás qué días o turnos tenés libres, la gente elige uno y te llega el pedido. Vos lo confirmás o lo rechazás desde «Yo», y el calendario se actualiza solo.</p>
       <h3>Más herramientas del plan Pro</h3>
       <ul class="how-pro" data-testid="how-pro">
-        <li><strong>Alertas de búsqueda.</strong> Cuando alguien publica en «Busco» el mismo tipo de lugar que ofrecés (y entra en la capacidad de tu aviso), te llega un mail con el pedido y un botón para escribirle por WhatsApp.</li>
+        <li><strong>Alertas de búsqueda.</strong> Cuando alguien publica en «Busco» un pedido que coincide con el tipo y el distrito de tu aviso (y entra en la capacidad), te llega un mail con el pedido y un botón para escribirle por WhatsApp.</li>
         <li><strong>Cartel con QR.</strong> Desde «Yo» descargás un PDF con el logo, el nombre del lugar y un código QR a tu aviso, para imprimir y pegar en la puerta o en la vidriera.</li>
         <li><strong>Respuestas guardadas.</strong> Hasta 5 mensajes armados (precio, seña, cómo llegar) que copiás o abrís en WhatsApp con un toque.</li>
       </ul>

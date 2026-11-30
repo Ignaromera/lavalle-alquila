@@ -3,7 +3,7 @@ import test from "node:test";
 import { Window } from "happy-dom";
 import { addReviewReport, addSeek, createDemoStore, IDS, listReviews, saveSavedReply } from "../src/demo-store.js";
 import { combineRatings, ratingSummaryHtml, shortName, validateReview } from "../src/reviews.js";
-import { filterSeeks, seekDetails, validateSeekFields } from "../src/seek-fields.js";
+import { filterSeeks, seekDetails, seekHeadline, validateSeekFields } from "../src/seek-fields.js";
 import { buildPoster, posterFileName, posterUrl } from "../src/poster.js";
 import { seekWaText, typeWithArticle } from "../src/format.js";
 
@@ -37,18 +37,44 @@ test("reseñas: nombre corto, validación, promedio combinado y resumen sin rese
 test("Busco: campos nuevos, detalle y filtro (los viejos «cualquiera» salen en todos los filtros)", () => {
   const now = new Date("2026-11-28T15:00:00-03:00");
   assert.throws(() => validateSeekFields({ type: "cualquiera" }, now), /tipo de lugar/);
-  assert.throws(() => validateSeekFields({ type: "quincho" }, now), /cuántas personas/);
-  assert.throws(() => validateSeekFields({ type: "casa", wanted_date: "2026-11-27" }, now), /ya pasó/);
-  assert.deepEqual(validateSeekFields({ type: "salon", people: "80", wanted_date: "2026-11-28" }, now), { type: "salon", people: 80, wanted_date: "2026-11-28" });
-  assert.throws(() => validateSeekFields({ type: "cabana", people: "" }, now), /cuántas personas/);
-  assert.deepEqual(validateSeekFields({ type: "cabana", people: "4" }, now), { type: "cabana", people: 4, wanted_date: null });
-  assert.match(seekDetails({ people: 60, wanted_date: "2026-12-20" }), /^Para 60 personas · Fecha: domingo,? 20 de diciembre$/);
-  const seeks = [{ type: "casa" }, { type: "quincho" }, { type: "cualquiera" }];
-  assert.deepEqual(filterSeeks(seeks, "quincho").map((s) => s.type), ["quincho", "cualquiera"]);
+  assert.throws(() => validateSeekFields({ types: [] }, now), /tipo de lugar/);
+  assert.throws(() => validateSeekFields({ types: ["quincho"] }, now), /cuántas personas/);
+  assert.throws(() => validateSeekFields({ types: ["casa", "cabana"], people: "" }, now), /cuántas personas/);
+  assert.throws(() => validateSeekFields({ types: ["salon"], people: "80", stay_kind: "por_dias", check_in: "2026-11-27" }, now), /ya pasó/);
+  assert.throws(() => validateSeekFields({ types: ["cabana"], people: "4", stay_kind: "por_dias", check_in: "2026-12-10", check_out: "2026-12-08" }, now), /salida/);
+  const salon = validateSeekFields({ types: ["salon"], people: "80", stay_kind: "por_dias", check_in: "2026-11-28" }, now);
+  assert.equal(salon.check_in, "2026-11-28");
+  assert.equal(salon.wanted_date, "2026-11-28");
+  const casa = validateSeekFields({ types: ["casa", "departamento", "casa"], districts: ["Villa Tulumaya", "Madrid"], urgency: "ya" }, now);
+  assert.deepEqual(casa.types, ["casa", "departamento"]);
+  assert.deepEqual(casa.districts, ["Villa Tulumaya"], "descarta distritos inventados");
+  assert.equal(casa.stay_kind, "para_vivir", "por defecto, para vivir");
+  assert.equal(casa.urgency, "ya");
+  assert.equal(casa.check_in, null, "para vivir no lleva fechas");
+  assert.equal(validateSeekFields({ types: ["cabana"], people: "2" }, now).stay_kind, "por_dias", "solo cabaña: por días");
+  assert.match(seekDetails({ types: ["quincho"], stay_kind: "por_dias", people: 60, check_in: "2026-12-20" }), /^Para 60 personas · Fecha: domingo,? 20 de diciembre$/);
+  assert.match(seekDetails({ types: ["cabana"], stay_kind: "por_dias", people: 4, check_in: "2026-12-20", check_out: "2026-12-22" }), /Del domingo,? 20 de diciembre al martes,? 22 de diciembre/);
+  const seeks = [{ type: "casa" }, { types: ["quincho", "salon"] }, { type: "cualquiera" }];
+  assert.equal(filterSeeks(seeks, "quincho").length, 2);
+  assert.equal(filterSeeks(seeks, "salon").length, 2, "un pedido con varios tipos sale en cada filtro");
   assert.equal(filterSeeks(seeks, "").length, 3);
   assert.equal(typeWithArticle("cabana"), "una cabaña");
   assert.equal(typeWithArticle("salon"), "un salón");
   assert.match(seekWaText({ type: "casa", owner_name: "Pedro" }), /buscás una casa/);
+  assert.match(seekWaText({ types: ["casa", "departamento"], districts: ["Villa Tulumaya", "El Vergel"], owner_name: "Pedro" }), /buscás una casa o un departamento en Villa Tulumaya o El Vergel/);
+});
+
+test("Busco: renglón de resumen con tipos, distritos, tipo de alquiler y para cuándo", () => {
+  assert.equal(
+    seekHeadline({ types: ["casa", "departamento"], districts: ["Villa Tulumaya", "Costa de Araujo"], stay_kind: "para_vivir", urgency: "ya" }),
+    "Casa o departamento · Villa Tulumaya, Costa de Araujo · Para vivir · Ya",
+  );
+  assert.equal(
+    seekHeadline({ types: ["quincho", "salon", "cabana"], districts: [], stay_kind: "por_dias", urgency: "proximo_mes" }),
+    "Quincho, salón o cabaña · Por días · En el próximo mes",
+  );
+  assert.equal(seekHeadline({ type: "cualquiera", district: null }), "Cualquiera · Para vivir · Sin apuro", "pedido viejo sin campos nuevos");
+  assert.equal(seekHeadline({ type: "local", district: "Jocolí" }), "Local · Jocolí · Para vivir · Sin apuro");
 });
 
 test("demo-store: Busco guarda personas y fecha; reseñas se ocultan con 3 denuncias de cuentas distintas", () => {
@@ -157,7 +183,7 @@ test("tarjetas y ficha del anunciante muestran estrellas", async () => {
   win.happyDOM.close();
 });
 
-test("Busco: formulario con tipo obligatorio, personas y fecha; lista con filtro por tipo", async () => {
+test("Busco: casillas de tipo y distrito, para vivir o por días, ¿para cuándo? y lista con filtro", async () => {
   const win = installDom();
   const api = await import("../src/api.js");
   const { renderSeekNew, renderSeeks } = await import("../src/pages/seeks.js");
@@ -165,24 +191,61 @@ test("Busco: formulario con tipo obligatorio, personas y fecha; lista con filtro
   document.body.append(view);
   const session = await api.signInDemo(IDS.pedro);
   await renderSeekNew(view, { parts: ["busco", "nuevo"], params: new URLSearchParams() }, session);
-  const type = view.querySelector("[data-testid=seek-type]");
-  assert.ok(type.required);
-  assert.equal([...type.options].some((o) => o.value === "cualquiera"), false, "ya no hay «Cualquier cosa»");
-  assert.ok([...type.options].some((o) => o.value === "cabana"), "está Cabaña");
-  type.value = "cabana";
-  type.dispatchEvent(new win.Event("change"));
-  assert.equal(view.querySelector("[data-testid=seek-people]").required, true, "cabaña pide personas");
-  assert.match(view.querySelector("[data-budget-label]").textContent, /por noche/);
-  type.value = "quincho";
-  type.dispatchEvent(new win.Event("change"));
-  assert.equal(view.querySelector("[data-testid=seek-people]").required, true);
-  assert.match(view.querySelector("[data-budget-label]").textContent, /por día/);
   const form = view.querySelector("[data-testid=seek-form]");
-  form.querySelector("[name=people]").value = "35";
-  form.querySelector("[name=budget]").value = "150000";
-  form.querySelector("[name=note]").value = "Asado de fin de año del club, 35 personas";
+  const check = (testid, on = true) => {
+    const input = form.querySelector(`[data-testid='${testid}']`);
+    input.checked = on;
+    input.dispatchEvent(new win.Event("change", { bubbles: true }));
+  };
+  assert.equal(form.querySelectorAll("[name=types]").length, 7, "siete tipos con casillas");
+  assert.equal(form.querySelector("[name=types][value=cualquiera]"), null, "ya no hay «Cualquier cosa»");
+  assert.equal(form.querySelector("[data-testid=seek-stay-para_vivir]").checked, true, "para vivir por defecto");
+  assert.equal(form.querySelector("[data-testid=seek-urgency-sin_apuro]").checked, true);
+  assert.equal(form.querySelector("[data-testid=seek-district-any]").checked, true, "cualquier distrito por defecto");
+  assert.equal(view.querySelector("[data-seek-dates]").hidden, true, "las fechas no aparecen para vivir");
+  assert.equal(view.textContent.includes("Para qué fecha"), false);
+
+  // Casa + departamento: para vivir, presupuesto por mes.
+  check("seek-type-casa");
+  check("seek-type-departamento");
+  assert.match(view.querySelector("[data-budget-label]").textContent, /por mes/);
+  assert.equal(view.querySelector("[data-testid=seek-people]").required, false);
+
+  // Elegir distritos desmarca «Cualquier distrito»; desmarcarlos todos lo vuelve a marcar.
+  check("seek-district-Villa Tulumaya");
+  assert.equal(form.querySelector("[data-testid=seek-district-any]").checked, false);
+  check("seek-district-Villa Tulumaya", false);
+  assert.equal(form.querySelector("[data-testid=seek-district-any]").checked, true);
+  check("seek-district-Villa Tulumaya");
+  check("seek-district-Costa de Araujo");
+  check("seek-urgency-ya");
+  form.querySelector("[name=budget]").value = "450000";
+  form.querySelector("[name=note]").value = "Pareja con un gato, buscamos algo con patio";
   form.dispatchEvent(new win.Event("submit", { cancelable: true }));
   await tick();
+  const mine = (await api.mySeeks()).find((s) => /gato/.test(s.note));
+  assert.deepEqual(mine.types, ["casa", "departamento"]);
+  assert.deepEqual(mine.districts, ["Villa Tulumaya", "Costa de Araujo"]);
+  assert.equal(mine.stay_kind, "para_vivir");
+  assert.equal(mine.urgency, "ya");
+
+  // Solo quincho: pasa solo a «Por días», pide personas y muestra entrada y salida.
+  view.innerHTML = "";
+  await renderSeekNew(view, { parts: ["busco", "nuevo"], params: new URLSearchParams() }, session);
+  const form2 = view.querySelector("[data-testid=seek-form]");
+  const quincho = form2.querySelector("[data-testid=seek-type-quincho]");
+  quincho.checked = true;
+  quincho.dispatchEvent(new win.Event("change", { bubbles: true }));
+  assert.equal(form2.querySelector("[data-testid=seek-stay-por_dias]").checked, true);
+  assert.equal(view.querySelector("[data-seek-dates]").hidden, false);
+  assert.equal(view.querySelector("[data-testid=seek-people]").required, true);
+  assert.match(view.querySelector("[data-budget-label]").textContent, /por día/);
+  form2.querySelector("[name=people]").value = "35";
+  form2.querySelector("[name=budget]").value = "150000";
+  form2.querySelector("[name=note]").value = "Asado de fin de año del club, 35 personas";
+  form2.dispatchEvent(new win.Event("submit", { cancelable: true }));
+  await tick();
+
   view.innerHTML = "";
   await renderSeeks(view, { parts: ["busco"], params: new URLSearchParams("tipo=quincho") });
   const cards = view.querySelectorAll("[data-testid=seek-card]");
@@ -190,6 +253,10 @@ test("Busco: formulario con tipo obligatorio, personas y fecha; lista con filtro
   assert.ok([...cards].every((card) => /Quincho/.test(card.querySelector(".eyebrow").textContent)));
   assert.match(view.textContent, /Para 35 personas/);
   assert.ok(view.querySelector("[data-testid=seek-filter-quincho].on"));
+
+  view.innerHTML = "";
+  await renderSeeks(view, { parts: ["busco"], params: new URLSearchParams() });
+  assert.match(view.textContent, /Casa o departamento · Villa Tulumaya, Costa de Araujo · Para vivir · Ya/);
   win.happyDOM.close();
 });
 

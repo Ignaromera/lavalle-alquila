@@ -90,11 +90,11 @@ test("seekDefaultsFromParams lee tipo, distrito y presupuesto, y descarta valore
   const { seekDefaultsFromParams, seekNewHref } = await import("../src/pages/seeks.js");
   assert.deepEqual(
     seekDefaultsFromParams(new URLSearchParams("tipo=casa&distrito=Costa de Araujo&max=400.000")),
-    { type: "casa", district: "Costa de Araujo", budget: "400000" },
+    { type: "casa", district: "Costa de Araujo", types: ["casa"], districts: ["Costa de Araujo"], budget: "400000" },
   );
   assert.deepEqual(
     seekDefaultsFromParams(new URLSearchParams("tipo=ovni&distrito=Madrid&presupuesto=250000")),
-    { type: "", district: "", budget: "250000" },
+    { type: "", district: "", types: [], districts: [], budget: "250000" },
   );
   assert.equal(seekNewHref({}), "#/busco/nuevo");
   assert.equal(
@@ -111,8 +111,10 @@ test("el formulario de búsqueda arranca con los filtros de la URL", async () =>
     document.body.append(view);
     await renderSeekNew(view, { parts: ["busco", "nuevo"], params, name: "seek-new" }, null);
     const form = view.querySelector("[data-testid=seek-form]");
-    assert.equal(form.querySelector("[name=type]").value, "departamento");
-    assert.equal(form.querySelector("[name=district]").value, "Villa Tulumaya");
+    assert.equal(form.querySelector("[data-testid=seek-type-departamento]").checked, true);
+    assert.equal(form.querySelector("[data-testid=seek-type-casa]").checked, false);
+    assert.equal(form.querySelector("[data-testid='seek-district-Villa Tulumaya']").checked, true);
+    assert.equal(form.querySelector("[data-testid=seek-district-any]").checked, false);
     assert.equal(form.querySelector("[name=budget]").value, "350000");
   });
 });

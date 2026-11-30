@@ -3,13 +3,13 @@ import { before, test } from "node:test";
 import { fullDb } from "./full-db.js";
 
 // Prueba las migraciones nuevas sobre la base completa (schema + todas las migraciones).
-const NEW = ["migration-cabana-busco.sql", "migration-resenas.sql", "migration-pro-extras.sql", "migration-cabana-noche.sql"];
+const NEW = ["migration-cabana-busco.sql", "migration-resenas.sql", "migration-pro-extras.sql", "migration-cabana-noche.sql", "migration-whatsapp-opcional.sql", "migration-busco-multiple.sql"];
 let t;
 
 before(async () => {
   t = await fullDb(NEW);
-  // Correr las migraciones de nuevo no rompe nada.
-  for (const file of NEW) await t.db.exec((await import("node:fs")).readFileSync(new URL(`../supabase/${file}`, import.meta.url), "utf8"));
+  // Correr de nuevo la última migración no rompe nada (las viejas dejan la vista con menos columnas).
+  for (const file of NEW.slice(-1)) await t.db.exec((await import("node:fs")).readFileSync(new URL(`../supabase/${file}`, import.meta.url), "utf8"));
 });
 
 const review = (uid, listing, rating = 5, comment = "Muy buena atención, todo como en las fotos.") =>

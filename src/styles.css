@@ -594,6 +594,14 @@ body.sheet-open { overflow: hidden; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
 .field .opt { font-weight: 500; color: var(--muted); }
 .seek-details { margin: 4px 0 0; font-weight: 600; font-size: 14.5px; }
+.checks.tight { gap: 8px; }
+.checks.cols { grid-template-columns: 1fr 1fr; }
+.checks.cols .check-any { grid-column: 1 / -1; }
+.checks.tight .checkline { padding: 10px 12px; font-size: 14.5px; }
+.checkline input[type=radio] { border-radius: 99px; }
+.checkline input[type=radio]:checked {
+  background: radial-gradient(circle, #323232 0 5px, var(--orange) 6px);
+}
 .filter-chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 10px; margin: 6px 0 4px; scrollbar-width: none; }
 .filter-chips::-webkit-scrollbar { display: none; }
 .filter-chip { flex: none; text-decoration: none; color: var(--ink); font-weight: 600; font-size: 14px; padding: 8px 14px; border-radius: 99px; border: 1.5px solid var(--ink); background: transparent; }

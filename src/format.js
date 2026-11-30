@@ -113,10 +113,19 @@ export function listingWaText(listing) {
   return `Hola${who}. Vi tu aviso en Lavalle Alquila: "${listing.title}" (${listing.district}). ¿Sigue disponible?`;
 }
 
+export function joinEs(parts) {
+  const items = (parts || []).map((part) => String(part || "").trim()).filter(Boolean);
+  if (items.length <= 2) return items.join(" o ");
+  return `${items.slice(0, -1).join(", ")} o ${items.at(-1)}`;
+}
+
 export function seekWaText(seek) {
+  const types = Array.isArray(seek.types) && seek.types.length ? seek.types : seek.type;
+  const districts = Array.isArray(seek.districts) && seek.districts.length ? seek.districts : seek.district;
   const who = seek.owner_name ? `, ${seek.owner_name}` : "";
-  const where = seek.district ? ` en ${seek.district}` : "";
-  const kind = typeWithArticle(seek.type);
+  const whereList = (Array.isArray(districts) ? districts : districts ? [districts] : []).map((d) => String(d || "").trim()).filter(Boolean);
+  const where = whereList.length ? ` en ${joinEs(whereList)}` : "";
+  const kind = typesWithArticle(types);
   return `Hola${who}. Vi en Lavalle Alquila que buscás ${kind}${where}. Tengo algo que te puede servir.`;
 }
 
@@ -205,6 +214,12 @@ export function typeWithArticle(type) {
   const feminine = new Set(["casa", "cabana"]);
   if (!type || type === "cualquiera" || labelType(type) === "Aviso") return "un alquiler";
   return `${feminine.has(type) ? "una" : "un"} ${labelType(type).toLowerCase()}`;
+}
+
+/** «una casa o un departamento». */
+export function typesWithArticle(types) {
+  const ids = (Array.isArray(types) ? types : types ? [types] : []).filter((id) => id && id !== "cualquiera" && labelType(id) !== "Aviso");
+  return ids.length ? joinEs(ids.map((id) => typeWithArticle(id))) : "un alquiler";
 }
 
 export function amenityLabel(id) {

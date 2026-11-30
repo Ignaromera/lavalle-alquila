@@ -9,7 +9,7 @@ import { normalizeCode } from "./promo.js";
 import { normalizeRegret } from "./regret.js";
 import { compressImage, readDataUrl } from "./photos.js";
 import { isVenue } from "./geo.js";
-import { validateSeekFields } from "./seek-fields.js";
+import { normalizeSeek, validateSeekFields } from "./seek-fields.js";
 import { validateReply, validateReview } from "./reviews.js";
 import { trackBeginCheckout, trackContact, trackPublishListing, trackRedeemPromo } from "./analytics.js";
 
@@ -714,14 +714,14 @@ export async function getSeek(id) {
   if (isDemo()) return demo.getSeek(mem(), id);
   const { data, error } = await getClient().from("seeks_public").select("*").eq("id", id).maybeSingle();
   if (error) throw asError(error);
-  return data ? { ...data, example: false } : null;
+  return data ? { ...normalizeSeek(data), example: false } : null;
 }
 
 export async function listSeeks() {
   if (isDemo()) return demo.publicSeeks(mem());
   const { data, error } = await getClient().from("seeks_public").select("*");
   if (error) throw asError(error);
-  return (data || []).map((row) => ({ ...row, example: false }));
+  return (data || []).map((row) => ({ ...normalizeSeek(row), example: false }));
 }
 
 export async function mySeeks() {
@@ -735,21 +735,27 @@ export async function mySeeks() {
     .neq("status", "deleted")
     .order("created_at", { ascending: false });
   if (error) throw asError(error);
-  return data || [];
+  return (data || []).map((row) => normalizeSeek(row));
 }
 
 export async function createSeek(fields) {
   const session = await getSession();
   if (!session) throw new Error("Entrá con tu email para publicar");
   if (isDemo()) return demo.addSeek(mem(), session.user.id, fields);
-  const { type, people, wanted_date } = validateSeekFields(fields);
+  const { types, districts, stay_kind, urgency, people, check_in, check_out, type, district, wanted_date } = validateSeekFields(fields);
   const { error } = await getClient().from("seeks").insert({
     owner_id: session.user.id,
+    types,
+    districts,
+    stay_kind,
+    urgency,
     type,
-    district: fields.district || null,
+    district,
     budget_ars: fields.budget_ars,
     note: fields.note,
     people,
+    check_in,
+    check_out,
     wanted_date,
     status: "active",
   });
@@ -1052,7 +1058,7 @@ export async function listAdvertiserSeeks(id) {
   const { data, error } = await getClient().from("seeks_public").select("*").eq("owner_id", id);
   if (error) throw asError(error);
   return (data || [])
-    .map((row) => ({ ...row, example: false }))
+    .map((row) => normalizeSeek({ ...row, example: false }))
     .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 }
 

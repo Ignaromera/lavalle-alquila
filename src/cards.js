@@ -1,7 +1,7 @@
 import { photoUrl } from "./api.js";
 import { isNewListing } from "./filter.js";
 import { amenityLabel, esc, formatArs, priceLabel, seekWaText, typeLabel, waLink } from "./format.js";
-import { seekDetails } from "./seek-fields.js";
+import { seekDetails, seekHeadline } from "./seek-fields.js";
 import { ratingSummaryHtml } from "./reviews.js";
 import { DISTRICTS, isVenue } from "./geo.js";
 
@@ -58,7 +58,7 @@ export function upsellHtml() {
 
 export function seekCard(seek, { hideOwner = false } = {}) {
   return `<article class="seek" data-testid="seek-card">
-    <p class="eyebrow">${esc(typeLabel(seek.type))}${seek.district ? ` · ${esc(seek.district)}` : " · cualquier distrito"}</p>
+    <p class="eyebrow">${esc(seekHeadline(seek))}</p>
     <h2><a href="#/busco/${esc(seek.id)}">Hasta ${esc(formatArs(seek.budget_ars))}</a></h2>
     ${seekDetails(seek) ? `<p class="seek-details" data-testid="seek-details">${esc(seekDetails(seek))}</p>` : ""}
     <p>${esc(seek.note)}</p>
