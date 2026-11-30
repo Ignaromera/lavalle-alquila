@@ -105,7 +105,7 @@ test("código de regalo en Planes (modo ejemplo): DEMO15 pasa a Pro y la cajita 
   document.body.append(account);
   await renderAccount(account, route, session);
   assert.equal(account.querySelector("[data-testid=code-box]"), null, "ya no está en «Yo»");
-  const result = await api.redeemPromoCode("lavalle5");
+  const result = await api.redeemPromoCode("demo15");
   assert.equal(result.days, 15);
   const after = await api.getSession();
   assert.equal(after.profile.plan, "pro");
