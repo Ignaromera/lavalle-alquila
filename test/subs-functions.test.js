@@ -47,6 +47,7 @@ function makeWorld({ token = "APP_USR-test", env = {} } = {}) {
       else if (cond.startsWith("neq.")) { if (String(v) === cond.slice(4)) return false; }
       else if (cond.startsWith("in.(")) { if (!cond.slice(4, -1).split(",").includes(String(v))) return false; }
       else if (cond === "not.is.null") { if (v == null) return false; }
+      else if (cond.startsWith("gte.")) { if (!(v != null && new Date(v) >= new Date(cond.slice(4)))) return false; }
       else throw new Error(`filtro no soportado: ${key}=${cond}`);
     }
     return true;
@@ -417,4 +418,66 @@ test("mp-webhook: si Mercado Pago o la base fallan responde 500 para que Mercado
   delete w.mpPre["mp-1"]; // GET /preapproval/mp-1 → 404
   const res = await createHandler(w.deps)(hook({ type: "subscription_preapproval", data: { id: "mp-1" } }));
   assert.equal(res.status, 500);
+});
+
+test("mp-webhook: el repaso periódico (pg_cron) activa un pago que Mercado Pago nunca avisó, con el secreto", async () => {
+  const { createHandler } = await load("mp-webhook");
+  const w = makeWorld({ env: { WEBHOOK_SECRET: "secreto" } });
+  pendingSub(w, { plan_id: "plus", billing_interval: "month", amount_ars: 6900, mp_status: "pending" });
+  w.mpPre["mp-1"] = { id: "mp-1", status: "authorized", next_payment_date: "2026-12-31T12:00:00.000Z", summarized: { last_charged_date: "2026-12-01T11:30:00.000Z" } };
+  // Un pendiente viejo de otra prueba que nunca se pagó: no se toca (ni se borra).
+  w.mpPre["mp-viejo"] = { id: "mp-viejo", status: "pending" };
+  w.subs.push({ id: "s-viejo", n: 0, user_id: "otro", plan_id: "plus", status: "pending", created_at: "2026-11-27T22:00:00Z", mp_preapproval_id: "mp-viejo", mp_status: "pending" });
+  const handler = createHandler(w.deps);
+  const reconcileReq = (secret) => post(`${SUPA}/functions/v1/mp-webhook`, { action: "reconcile" }, secret ? { "x-webhook-secret": secret } : {});
+
+  assert.equal((await handler(reconcileReq())).status, 401);
+  assert.equal((await handler(reconcileReq("otro"))).status, 401);
+  assert.equal(w.subs.find((s) => s.id === "s1").status, "pending");
+
+  const res = await handler(reconcileReq("secreto"));
+  assert.equal(res.status, 200);
+  const out = await res.json();
+  assert.equal(out.activated, 1);
+  const s1 = w.subs.find((s) => s.id === "s1");
+  assert.equal(s1.status, "authorized");
+  assert.equal(s1.mp_status, "authorized");
+  assert.equal(s1.last_paid_at, "2026-12-01T11:30:00.000Z");
+  assert.equal(s1.next_payment_at, "2026-12-31T12:00:00.000Z");
+  assert.equal(s1.access_until, "2027-01-03T12:00:00.000Z");
+  assert.deepEqual(w.rpcs.filter((r) => r.name === "activar_plan").map((r) => r.args), [{ p_user: USER, p_plan: "plus" }]);
+  const viejo = w.subs.find((s) => s.id === "s-viejo");
+  assert.equal(viejo.status, "pending");
+  assert.ok(!w.mpCalls.some((c) => c.path === "/preapproval/mp-viejo"), "los pendientes de más de 2 días no se consultan");
+
+  // Repasos siguientes: no vuelven a activar el plan ni a escribir la fila si nada cambió.
+  const patchesBefore = w.mpCalls.length;
+  const again = await (await handler(reconcileReq("secreto"))).json();
+  assert.equal(again.activated, 0);
+  assert.equal(w.rpcs.filter((r) => r.name === "activar_plan").length, 1);
+  assert.ok(w.mpCalls.length > patchesBefore, "igual consulta a Mercado Pago");
+});
+
+test("mp-webhook: el repaso extiende el acceso cuando Mercado Pago cobra la renovación y marca la baja hecha desde Mercado Pago", async () => {
+  const { createHandler } = await load("mp-webhook");
+  const w = makeWorld({ env: { WEBHOOK_SECRET: "secreto" } });
+  pendingSub(w, { status: "authorized", mp_status: "authorized", access_until: "2027-01-04T00:00:00.000Z", last_paid_at: "2026-12-01T00:00:00.000Z" });
+  w.mpPre["mp-1"] = { id: "mp-1", status: "authorized", next_payment_date: "2027-02-01T00:00:00.000Z", summarized: { last_charged_date: "2027-01-01T00:00:00.000Z" } };
+  const handler = createHandler(w.deps);
+  const req = () => post(`${SUPA}/functions/v1/mp-webhook`, { action: "reconcile" }, { "x-webhook-secret": "secreto" });
+  await handler(req());
+  assert.equal(w.subs[0].access_until, "2027-02-04T00:00:00.000Z");
+  assert.equal(w.subs[0].last_paid_at, "2027-01-01T00:00:00.000Z");
+  assert.equal(w.rpcs.filter((r) => r.name === "activar_plan").length, 0, "ya estaba activo: no se reaplica el plan");
+  w.mpPre["mp-1"].status = "cancelled";
+  await handler(req());
+  assert.equal(w.subs[0].status, "cancelled");
+  assert.equal(w.subs[0].access_until, "2027-02-04T00:00:00.000Z", "el acceso pagado se mantiene");
+});
+
+test("mp-webhook: changedOnly no reescribe fechas iguales en otro formato", async () => {
+  const { changedOnly } = await load("mp-webhook");
+  const sub = { status: "authorized", next_payment_at: "2026-12-30 13:55:36+00", mp_status: "authorized" };
+  assert.deepEqual(changedOnly(sub, { status: "authorized", next_payment_at: "2026-12-30T13:55:36.000Z", mp_status: "authorized" }), {});
+  assert.deepEqual(changedOnly(sub, { status: "cancelled" }), { status: "cancelled" });
 });

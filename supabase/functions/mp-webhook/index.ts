@@ -2,11 +2,16 @@
 // Edge Function «mp-webhook» de Lavalle Alquila.
 //  1) Mercado Pago le avisa acá de cada cambio de una suscripción o de un cobro
 //     (el aviso trae solo un id; el estado real se vuelve a pedir a la API de Mercado Pago).
-//  2) La página la llama con la sesión del usuario ({action:"sync"}) al abrir
-//     «Mi suscripción», por si algún aviso no llegó.
+//  2) La página la llama con la sesión del usuario ({action:"sync"}) al volver de Mercado
+//     Pago y al abrir «Yo» o «Mi suscripción», por si algún aviso no llegó.
+//  3) pg_cron la llama cada 10 minutos ({action:"reconcile"} con el header x-webhook-secret)
+//     y repasa contra Mercado Pago las suscripciones pendientes (2 días) y las vigentes.
+//     OJO: Mercado Pago IGNORA la notification_url que se manda al crear un preapproval; los
+//     avisos llegan solo si la URL está cargada en Tus integraciones > Webhooks. Por eso
+//     el repaso periódico es el camino que no falla.
 // Efectos: actualiza public.subscriptions y llama a public.activar_plan. Los mails los
 // mandan los triggers de la base (enviar-mail).
-// Secrets: MP_ACCESS_TOKEN. Opcional: MP_WEBHOOK_SECRET (firma x-signature de Mercado Pago).
+// Secrets: MP_ACCESS_TOKEN, WEBHOOK_SECRET (el mismo de enviar-mail). Opcional: MP_WEBHOOK_SECRET (firma x-signature de Mercado Pago).
 // SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY los inyecta Supabase solo.
 // Desplegar SIN verificación de JWT (Mercado Pago no manda JWT).
 //
@@ -152,10 +157,26 @@ async function currentUser(deps, req) {
 }
 
 // Aplica lo que dice Mercado Pago sobre una suscripción nuestra.
-async function reconcile(deps, db, token, sub, now, extra = {}) {
+// ---- pura: deja solo los campos que de verdad cambian (fechas comparadas como instantes)
+export function changedOnly(sub, patch) {
+  const out = {};
+  for (const [k, v] of Object.entries(patch)) {
+    const old = sub[k];
+    const same = old === v
+      || (old != null && v != null && typeof v === "string" && /^\d{4}-\d\d-\d\dT/.test(v)
+        && new Date(old).getTime() === new Date(v).getTime());
+    if (!same) out[k] = v;
+  }
+  return out;
+}
+
+async function reconcile(deps, db, token, sub, now, extra = {}, opts = {}) {
   const pre = await mpGet(deps, token, `/preapproval/${encodeURIComponent(sub.mp_preapproval_id)}`);
-  const { patch, activate } = planChanges(sub, pre, now);
-  Object.assign(patch, extra);
+  const changes = planChanges(sub, pre, now);
+  let activate = changes.activate;
+  // En el repaso periódico el plan se aplica solo cuando la suscripción recién se autoriza.
+  if (opts.onlyOnChange && sub.status === "authorized") activate = false;
+  const patch = changedOnly(sub, { ...changes.patch, ...extra });
   let updated = sub;
   if (Object.keys(patch).length) {
     const rows = await db.patch(`subscriptions?id=eq.${sub.id}`, patch);
@@ -171,6 +192,41 @@ async function reconcile(deps, db, token, sub, now, extra = {}) {
     await db.rpc("activar_plan", { p_user: sub.user_id, p_plan: sub.plan_id });
   }
   return { status: updated.status, activated: activate };
+}
+
+function sameSecret(a, b) {
+  if (!a || !b || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+// Repaso de todas las suscripciones vivas contra Mercado Pago (lo llama pg_cron).
+async function handleReconcileAll(deps, req, token, now) {
+  if (!sameSecret(deps.env("WEBHOOK_SECRET") || "", req.headers.get("x-webhook-secret") || "")) {
+    return json({ error: "no autorizado" }, 401);
+  }
+  const db = rest(deps);
+  const since = new Date(new Date(now).getTime() - 2 * DAY).toISOString();
+  const pending = await db.get(`subscriptions?status=eq.pending&created_at=gte.${encodeURIComponent(since)}&mp_preapproval_id=not.is.null&select=*&order=created_at.asc`);
+  const live = await db.get(`subscriptions?status=in.(authorized,paused)&mp_preapproval_id=not.is.null&select=*&order=created_at.asc`);
+  let checked = 0, activated = 0, failed = 0;
+  for (const sub of [...(live || []), ...(pending || [])]) {
+    try {
+      // Puede haber cambiado por el paso anterior (p. ej. otra fila del mismo usuario quedó expired).
+      const fresh = await db.get(`subscriptions?id=eq.${sub.id}&select=*`);
+      const row = fresh && fresh[0];
+      if (!row || !["pending", "authorized", "paused"].includes(row.status)) continue;
+      const result = await reconcile(deps, db, token, row, now, {}, { onlyOnChange: true });
+      checked++;
+      if (result.activated) activated++;
+    } catch (error) {
+      failed++;
+      console.error("reconcile", sub.id, error && error.message ? error.message : error);
+    }
+  }
+  await db.rpc("vencer_suscripciones").catch((e) => console.error("vencer", e.message));
+  return json({ ok: true, checked, activated, failed });
 }
 
 async function handleNotification(deps, req, token, now) {
@@ -217,7 +273,7 @@ async function handleSync(deps, req, token, now) {
   const mine = await db.get(`subscriptions?user_id=eq.${user.id}&status=in.(pending,authorized,paused,cancelled)&mp_preapproval_id=not.is.null&select=*&order=created_at.desc&limit=1`);
   const sub = mine && mine[0];
   let result = { ok: true, none: true };
-  if (sub) result = { ok: true, ...(await reconcile(deps, db, token, sub, now)) };
+  if (sub) result = { ok: true, ...(await reconcile(deps, db, token, sub, now, {}, { onlyOnChange: true })) };
   await db.rpc("vencer_suscripciones").catch((e) => console.error("vencer", e.message));
   return json(result);
 }
@@ -238,12 +294,14 @@ export function createHandler(deps) {
     if (!token) return withCors(json({ code: "proximamente", message: "Los pagos todavía no están habilitados." }, 503));
     try {
       const now = deps.now();
-      let isSync = false;
+      let action = "";
       if (req.method === "POST") {
         const peek = await req.clone().json().catch(() => null);
-        isSync = peek && peek.action === "sync";
+        action = String(peek?.action || "");
       }
-      return withCors(isSync ? await handleSync(deps, req, token, now) : await handleNotification(deps, req, token, now));
+      if (action === "sync") return withCors(await handleSync(deps, req, token, now));
+      if (action === "reconcile") return withCors(await handleReconcileAll(deps, req, token, now));
+      return withCors(await handleNotification(deps, req, token, now));
     } catch (error) {
       console.error("mp-webhook", error && error.message ? error.message : error);
       return withCors(json({ error: "error interno" }, 500)); // Mercado Pago reintenta

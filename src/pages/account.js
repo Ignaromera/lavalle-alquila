@@ -18,6 +18,7 @@ import {
   signInDemo,
   signOut,
   toggleSlot,
+  syncSubscriptionQuietly,
 } from "../api.js";
 import { config } from "../config.js";
 import { render } from "../bus.js";
@@ -145,6 +146,12 @@ export async function renderAccount(view, route, session) {
       render();
     });
   });
+  // Por si Mercado Pago no avisó un pago: se consulta en silencio y, si se activó el plan, se repinta.
+  if (!isDemo()) {
+    void syncSubscriptionQuietly().then((result) => {
+      if (result?.activated && view.isConnected) render({ scroll: false });
+    });
+  }
   void route;
 }
 

@@ -29,7 +29,7 @@ Con A y B hechos, los destacados y los límites por plan ya funcionan; los pagos
 2. Probar primero con **credenciales de prueba** y usuarios de prueba (vendedor y comprador).
 3. **Edge Functions > Secrets**: `MP_ACCESS_TOKEN` = Access Token (de prueba primero, producción después).
 4. Opcional: `MP_WEBHOOK_SECRET` = clave secreta de la sección Webhooks, para validar la firma `x-signature`.
-5. La `notification_url` se manda al crear cada suscripción (`.../functions/v1/mp-webhook`). Si Mercado Pago pide una URL en Webhooks, usar la misma, con los eventos «Planes y suscripciones» y «Pagos».
+5. **Ojo:** Mercado Pago ignora la `notification_url` que mandamos al crear cada suscripción. Los avisos solo llegan si en **Tus integraciones > Webhooks** se carga `https://tfiggzureidsozbzkyif.supabase.co/functions/v1/mp-webhook` con el evento «Planes y suscripciones». Aunque no esté cargada, `migration-mp-repaso.sql` deja a pg_cron repasando cada 10 minutos las suscripciones pendientes (2 días) y vigentes contra Mercado Pago, y la página sincroniza al abrir «Yo» o «Mi suscripción».
 6. Probar en sandbox: Planes > Suscribirme > pagar en la página de Mercado Pago > volver a **Mi suscripción**: debe decir «Activo». Mirar `select * from public.subscriptions;` y los logs de `mp-webhook`.
 7. Para cobrar de verdad: pasar el secret a la credencial de producción, poner `billingLive: true` en `src/config.js` y pushear (con eso el plan gratis deja de ver estadísticas).
 

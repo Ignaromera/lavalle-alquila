@@ -1265,14 +1265,24 @@ export async function cancelMySubscription() {
   return callFunction("crear-suscripcion", { action: "cancel" });
 }
 
-/** Le pregunta a Mercado Pago cómo está el pago, por si algún aviso no llegó. Nunca falla. */
+/** Le pregunta a Mercado Pago cómo está el pago, por si algún aviso no llegó. Nunca falla.
+ *  Devuelve { status, activated } o null. */
 export async function syncSubscription() {
-  if (isDemo()) return;
+  if (isDemo()) return null;
   try {
-    await getClient().functions.invoke("mp-webhook", { body: { action: "sync" } });
+    const { data } = await getClient().functions.invoke("mp-webhook", { body: { action: "sync" } });
+    return data || null;
   } catch {
-    /* sin función o sin red: no pasa nada */
+    return null; /* sin función o sin red: no pasa nada */
   }
+}
+
+let lastQuietSync = 0;
+/** Igual que syncSubscription, pero a lo sumo una vez cada 2 minutos (para la pestaña «Yo»). */
+export async function syncSubscriptionQuietly(now = Date.now()) {
+  if (isDemo() || now - lastQuietSync < 2 * 60 * 1000) return null;
+  lastQuietSync = now;
+  return syncSubscription();
 }
 
 /** Destacar o sacar el destacado de un aviso propio (plan Pro). */
