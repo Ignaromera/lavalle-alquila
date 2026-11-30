@@ -116,7 +116,7 @@ h3 { font-size: 19px; margin: 0 0 6px; }
 .row { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
 .quick { display: flex; gap: 18px; margin: 16px 0 0; font-weight: 600; font-size: 15px; flex-wrap: wrap; }
 .quick a { text-decoration: none; border-bottom: 2px solid var(--orange); padding-bottom: 2px; }
-.seek-cta { margin: 20px 0 0; padding: 20px 18px 18px; border-radius: var(--r-card); background: var(--cream); }
+.seek-cta { margin: 28px 0 0; padding: 20px 18px 18px; border-radius: var(--r-card); background: var(--cream); }
 .seek-cta h2 { margin: 0 0 8px; font-size: 24px; }
 .seek-cta p { color: var(--ink); }
 .seek-cta-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 16px; }

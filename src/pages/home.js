@@ -54,20 +54,19 @@ async function renderCatalog(view, route, config) {
     ${config.kind === "housing" ? `<div class="quick">
       <a href="#/quinchos">Quinchos y salones</a>
     </div>` : `<div class="quick"><a href="#/">Volver a alquileres</a></div>`}
-    ${listings.length ? `<aside class="seek-cta" data-testid="seek-cta">
-      <h2>¿No encontrás lo que buscás?</h2>
-      <p class="seek-cta-actions">
-        <a class="btn btn-primary" href="#/busco/nuevo">Publicar lo que busco</a>
-        <a class="seek-cta-link" href="#/busco">Ver búsquedas</a>
-      </p>
-    </aside>` : ""}
     <p class="result-count">${listings.length} aviso${listings.length === 1 ? "" : "s"}</p>
     <div class="cards" data-testid="${config.testid}">
       ${listings.length ? listings.map(listingCard).join("") : `<div class="empty" data-testid="empty-results">
-        <p>Ningún aviso coincide con esos filtros. Probá ampliar la búsqueda.</p>
-        <p class="empty-actions"><a class="btn btn-primary" href="${esc(seekNewHref(filters))}">Publicá lo que buscás</a></p>
+        <p>${count ? "Ningún aviso coincide con esos filtros. Probá ampliar la búsqueda." : "Todavía no hay avisos publicados."}</p>
       </div>`}
     </div>
+    <aside class="seek-cta" data-testid="seek-cta">
+      <h2>¿No encontrás lo que buscás?</h2>
+      <p class="seek-cta-actions">
+        <a class="btn btn-primary" href="${esc(seekNewHref(filters))}">Publicar lo que busco</a>
+        <a class="seek-cta-link" href="#/busco">Ver búsquedas</a>
+      </p>
+    </aside>
     <p class="safety-inline">Nunca pagues una seña sin ver la propiedad.</p>
     <div class="sheet-back" data-close-filters hidden></div>
     <form class="sheet" data-testid="filter-sheet" hidden>

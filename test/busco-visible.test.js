@@ -53,9 +53,11 @@ test("el inicio muestra la tarjeta de busco alquiler y ya no el link chico", asy
     const view = document.createElement("div");
     document.body.append(view);
     await renderHome(view, { parts: [], params: new URLSearchParams(), name: "home" });
+    const list = view.querySelector("[data-testid=home-list]");
     const card = view.querySelector("[data-testid=seek-cta]");
     assert.ok(card, "tiene que estar la tarjeta");
     assert.match(card.textContent, /¿No encontrás lo que buscás\?/);
+    assert.equal(Boolean(list.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING), true, "la tarjeta va debajo del listado");
     const button = card.querySelector(".btn-primary");
     assert.equal(button.getAttribute("href"), "#/busco/nuevo");
     assert.match(button.textContent, /Publicar lo que busco/);
@@ -68,6 +70,20 @@ test("el inicio muestra la tarjeta de busco alquiler y ya no el link chico", asy
   });
 });
 
+test("en quinchos la tarjeta de busco también va debajo del listado", async () => {
+  await withDom("https://lavallealquila.com.ar/?demo=1#/quinchos", async () => {
+    const { renderVenues } = await import("../src/pages/home.js");
+    const view = document.createElement("div");
+    document.body.append(view);
+    await renderVenues(view, { parts: ["quinchos"], params: new URLSearchParams(), name: "venues" });
+    const list = view.querySelector("[data-testid=venue-list]");
+    const card = view.querySelector("[data-testid=seek-cta]");
+    assert.ok(card, "tiene que estar la tarjeta");
+    assert.match(card.textContent, /¿No encontrás lo que buscás\?/);
+    assert.equal(Boolean(list.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING), true, "la tarjeta va debajo del listado");
+  });
+});
+
 test("si un filtro no da avisos, ofrece publicar lo que se busca con los datos precargados", async () => {
   await withDom("https://lavallealquila.com.ar/?demo=1#/?tipo=casa&distrito=Costa%20de%20Araujo&max=1000", async () => {
     const { renderHome } = await import("../src/pages/home.js");
@@ -77,10 +93,12 @@ test("si un filtro no da avisos, ofrece publicar lo que se busca con los datos p
     await renderHome(view, { parts: [], params, name: "home" });
     const empty = view.querySelector("[data-testid=empty-results]");
     assert.ok(empty, "tiene que aparecer el estado vacío");
-    assert.equal(view.querySelector("[data-testid=seek-cta]"), null, "la tarjeta general no tiene que tapar el ofrecimiento");
     assert.match(empty.textContent, /Ningún aviso coincide/);
-    const cta = empty.querySelector(".btn-primary");
-    assert.equal(cta.textContent.trim(), "Publicá lo que buscás");
+    const card = view.querySelector("[data-testid=seek-cta]");
+    assert.ok(card, "la tarjeta de busco tiene que seguir visible debajo");
+    assert.equal(Boolean(empty.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING), true, "la tarjeta va debajo del mensaje vacío");
+    const cta = card.querySelector(".btn-primary");
+    assert.equal(cta.textContent.trim(), "Publicar lo que busco");
     assert.equal(cta.getAttribute("href"), "#/busco/nuevo?tipo=casa&distrito=Costa+de+Araujo&max=1000");
   });
 });
