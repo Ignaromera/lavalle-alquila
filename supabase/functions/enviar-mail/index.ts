@@ -3,7 +3,7 @@
 // Manda por Resend (API HTTP) los mails de bienvenida, «aviso publicado» y los 4 de suscripción
 // (subscription_started, payment_failed, subscription_cancelled, subscription_ended),
 // la denuncia al equipo, el botón de arrepentimiento (equipo + quien lo pide), el código de regalo
-// y la alerta de búsqueda del plan Pro (seek_alert).
+// la alerta de búsqueda del plan Pro (seek_alert) y los reportes/sugerencias (feedback_received).
 // Secrets necesarios: RESEND_API_KEY, WEBHOOK_SECRET.
 // SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY ya los inyecta Supabase solo.
 // Desplegar SIN verificación de JWT (la autenticación es el secreto compartido).
@@ -293,6 +293,38 @@ Deno.serve(async (req) => {
     if (!payload.user_id || !UUID.test(payload.user_id)) return json({ error: "user_id inválido" }, 400);
     if (!seekAlertVars(payload as Record<string, unknown>)) return json({ error: "pedido inválido" }, 400);
     userId = payload.user_id;
+  } else if (kind === "feedback_received") {
+    const p = payload as Record<string, unknown>;
+    const tipo = p.kind === "suggestion" ? "Sugerencia" : "Problema";
+    const msg = String(p.message ?? "").trim().slice(0, 2000);
+    if (!msg) return json({ error: "pedido inválido" }, 400);
+    const contact = String(p.email ?? "").trim().slice(0, 200);
+    const replyTo = MAIL_RE.test(contact) ? contact : "";
+    const row = (k: string, v: string) => `<tr><td style="padding:4px 12px 4px 0;color:#6b5a4a;vertical-align:top;white-space:nowrap;">${k}</td><td style="padding:4px 0;color:#323232;">${v}</td></tr>`;
+    const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"></head><body style="margin:0;padding:24px 12px;background:#FEE8D0;font-family:'Instrument Sans',Arial,Helvetica,sans-serif;">
+<div style="max-width:600px;margin:0 auto;background:#FFF8F0;border:1px solid #EBD4B8;border-radius:20px;padding:28px 32px;">
+<div style="font-size:12px;letter-spacing:1.5px;font-weight:700;color:#9E2B25;text-transform:uppercase;">${tipo} desde la página</div>
+<p style="font-size:16px;line-height:25px;color:#323232;white-space:pre-wrap;margin:14px 0 18px;">${esc(msg)}</p>
+<table role="presentation" style="font-size:13px;line-height:19px;border-collapse:collapse;">
+${row("Mail", replyTo ? esc(replyTo) : "no dejó")}${row("Pantalla", esc(String(p.route ?? "").slice(0, 300) || "sin dato"))}${row("Cuenta", p.user_id ? esc(String(p.user_id)) : "sin sesión")}${row("Navegador", esc(String(p.user_agent ?? "").slice(0, 300) || "sin dato"))}
+</table>
+<p style="font-size:13px;color:#6b5a4a;margin:18px 0 0;">${replyTo ? "Respondé este mail para contestarle." : ""} Lo ves y lo marcás resuelto en <a href="${SITE}/#/admin" style="color:#9E2B25;">Moderación</a>.</p>
+</div></body></html>`;
+    const subject = `${tipo}: ${msg.replace(/\s+/g, " ").slice(0, 60)}${msg.length > 60 ? "…" : ""}`;
+    const body: Record<string, unknown> = { from: FROM, to: [TEAM], subject, html };
+    if (replyTo) body.reply_to = replyTo;
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!r.ok) {
+      console.error("Resend", r.status, await r.text());
+      return json({ error: "Resend rechazó el envío", status: r.status }, 502);
+    }
+    const sent = await r.json().catch(() => ({}));
+    console.log("enviado", kind, TEAM, sent?.id ?? "sin id");
+    return json({ ok: true, type: kind, id: sent?.id ?? null });
   } else if (kind === "report_received") {
     const tpl = TEMPLATES.report_received;
     const motivo = String(payload.reason ?? "");

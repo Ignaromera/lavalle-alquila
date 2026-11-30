@@ -14,6 +14,7 @@ import { esc } from "../format.js";
 import { icon } from "../icons.js";
 import { config } from "../config.js";
 import { toast } from "../toast.js";
+import { feedbackHref } from "../feedback.js";
 
 export const SUPPORT_MAIL = config.supportEmail;
 export const REGRET_MAIL = SUPPORT_MAIL;
@@ -29,7 +30,7 @@ export function headerAccountLabel(session) {
 /** Página del Botón de arrepentimiento (formulario sin cuenta, con código de trámite). */
 export const REGRET_HREF = "#/arrepentimiento";
 
-export function legalLinksHtml() {
+export function legalLinksHtml(_email = "", fromPath = currentPath()) {
   const base = import.meta.env?.BASE_URL || "./";
   return `<nav class="legal" aria-label="Información legal">
     <a href="#/como-funciona" data-testid="footer-como-funciona">Cómo funciona</a>
@@ -38,12 +39,18 @@ export function legalLinksHtml() {
     <a href="${base}privacidad.html" data-testid="footer-privacidad">Política de privacidad</a>
     <a href="${REGRET_HREF}" data-regret data-testid="boton-arrepentimiento">Botón de arrepentimiento</a>
   </nav>
-  <p class="legal-support">Soporte: <a href="mailto:${SUPPORT_MAIL}" data-testid="footer-soporte">${SUPPORT_MAIL}</a></p>`;
+  <p class="legal-support">Soporte: <a href="mailto:${SUPPORT_MAIL}" data-testid="footer-soporte">${SUPPORT_MAIL}</a></p>
+  <p class="legal-support"><a href="${feedbackHref(fromPath)}" data-testid="footer-feedback">Reportar un problema o sugerencia</a></p>`;
 }
 
-export function appendLegalFooter(view) {
+function currentPath() {
+  const raw = String(globalThis.location?.hash || "").replace(/^#/, "");
+  return raw.split("?")[0] || "/";
+}
+
+export function appendLegalFooter(view, email = "", fromPath) {
   if (!view || view.querySelector("nav.legal")) return;
-  view.insertAdjacentHTML("beforeend", legalLinksHtml());
+  view.insertAdjacentHTML("beforeend", legalLinksHtml(email, fromPath));
 }
 
 function emailField(value = "") {

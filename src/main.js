@@ -13,6 +13,7 @@ import { renderMap } from "./pages/map.js";
 import { renderPlans } from "./pages/plans.js";
 import { renderHow } from "./pages/how.js";
 import { renderRegret } from "./pages/regret.js";
+import { renderFeedback } from "./pages/feedback.js";
 import { renderPublish } from "./pages/publish.js";
 import { renderSeek, renderSeekNew, renderSeeks } from "./pages/seeks.js";
 import { bindPublishChoice, publishChoiceHtml } from "./publish-choice.js";
@@ -40,6 +41,7 @@ const TITLES = {
   turnero: "Turnero",
   how: "Cómo funciona",
   regret: "Botón de arrepentimiento",
+  feedback: "Reportar un problema o sugerencia",
 };
 
 const routes = {
@@ -60,6 +62,7 @@ const routes = {
   turnero: renderOwnerTurnero,
   how: renderHow,
   regret: renderRegret,
+  feedback: renderFeedback,
 };
 
 const app = document.querySelector("#app");
@@ -136,7 +139,7 @@ async function renderOnce({ scroll = true } = {}) {
     if (!view?.isConnected) return;
     view.innerHTML = `<p class="error">${esc(error.message || "No se pudo abrir esta pantalla")}</p>`;
   }
-  if (view?.isConnected) appendLegalFooter(view, sessionEmail(session));
+  if (view?.isConnected) appendLegalFooter(view, sessionEmail(session), route.path);
   if (scroll) window.scrollTo(0, 0);
 }
 

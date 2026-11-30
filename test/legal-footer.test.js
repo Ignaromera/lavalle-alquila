@@ -21,6 +21,9 @@ test("el pie trae Cómo funciona, Planes, Términos, Privacidad y el Botón de a
   assert.equal(soporte.getAttribute("href"), "mailto:lavallealquila@gmail.com");
   assert.equal(soporte.textContent, "lavallealquila@gmail.com");
   assert.match(win.document.body.textContent, /Soporte:/);
+  const feedback = win.document.querySelector("[data-testid=footer-feedback]");
+  assert.equal(feedback.textContent, "Reportar un problema o sugerencia");
+  assert.match(feedback.getAttribute("href"), /#\/sugerencias/);
   win.happyDOM.close();
 });
 
@@ -35,11 +38,13 @@ test("appendLegalFooter agrega el pie una sola vez", () => {
   win.happyDOM.close();
 });
 
-test("las rutas nuevas: #/como-funciona y #/arrepentimiento", () => {
+test("las rutas nuevas: #/como-funciona, #/arrepentimiento y #/sugerencias", () => {
   globalThis.location = { hash: "#/como-funciona" };
   assert.equal(parseRoute().name, "how");
   globalThis.location = { hash: "#/arrepentimiento" };
   assert.equal(parseRoute().name, "regret");
+  globalThis.location = { hash: "#/sugerencias" };
+  assert.equal(parseRoute().name, "feedback");
   delete globalThis.location;
 });
 

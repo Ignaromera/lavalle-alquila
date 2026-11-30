@@ -170,3 +170,27 @@ test("alerta de búsqueda (Pro): mail al dueño con el pedido y botón de WhatsA
   ({ res } = await send(handler, { type: "seek_alert", seek_id: "nada", seek_type: "quincho" }));
   assert.equal(res.status, 400);
 });
+
+test("feedback_received: va al equipo, con reply-to si hay mail, y sin él si no lo dejó", async () => {
+  const handler = await loadFunction();
+  let { res, sent } = await send(handler, {
+    type: "feedback_received", user_id: undefined,
+    kind: "suggestion", message: "  Estaría bueno filtrar por dormitorios  ",
+    email: "ana@test.ar", route: "/mapa", user_agent: "Chrome", user_id: "11111111-1111-4111-8111-111111111111",
+  });
+  assert.equal(res.status, 200);
+  assert.deepEqual(sent[0].body.to, ["lavallealquila@gmail.com"]);
+  assert.equal(sent[0].body.reply_to, "ana@test.ar");
+  assert.match(sent[0].body.subject, /^Sugerencia:/);
+  assert.match(sent[0].body.html, /Estaría bueno filtrar por dormitorios/);
+  assert.match(sent[0].body.html, /\/mapa/);
+  assert.match(sent[0].body.html, /ana@test\.ar/);
+  assert.equal(sent[0].body.from, "Lavalle Alquila <no-responder@lavallealquila.com.ar>");
+  ({ res, sent } = await send(handler, { type: "feedback_received", user_id: undefined, kind: "problem", message: "El mapa no carga" }));
+  assert.equal(res.status, 200);
+  assert.equal(sent[0].body.reply_to, undefined);
+  assert.match(sent[0].body.subject, /^Problema:/);
+  assert.match(sent[0].body.html, /no dejó/);
+  ({ res } = await send(handler, { type: "feedback_received", user_id: undefined, kind: "problem", message: "   " }));
+  assert.equal(res.status, 400);
+});

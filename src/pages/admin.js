@@ -1,4 +1,4 @@
-import { adminHideListing, adminListings, adminRegrets, adminResolveRegret, adminRemove, adminRemoveSeek, adminReports, adminResolveReport, adminRestore, adminReviews, adminSetFlags, adminSetReviewStatus, isDemo } from "../api.js";
+import { adminFeedback, adminHideListing, adminListings, adminRegrets, adminResolveFeedback, adminResolveRegret, adminRemove, adminRemoveSeek, adminReports, adminResolveReport, adminRestore, adminReviews, adminSetFlags, adminSetReviewStatus, isDemo } from "../api.js";
 import { reviewReasonLabel, starsHtml } from "../reviews.js";
 import { render } from "../bus.js";
 import { esc, typeLabel } from "../format.js";
@@ -21,14 +21,17 @@ export async function renderAdmin(view, route, session) {
   let reports = [];
   let regrets = [];
   let reviews = [];
+  let feedback = [];
   try {
-    [listings, reports, regrets, reviews] = await Promise.all([adminListings(), adminReports(), adminRegrets().catch(() => []), adminReviews().catch(() => [])]);
+    [listings, reports, regrets, reviews, feedback] = await Promise.all([adminListings(), adminReports(), adminRegrets().catch(() => []), adminReviews().catch(() => []), adminFeedback().catch(() => [])]);
   } catch (error) {
     view.innerHTML = `<section class="page-head"><h1 tabindex="-1">Moderación</h1><p class="error">${esc(error.message)}</p></section>`;
     return;
   }
   const openRegrets = regrets.filter((item) => !item.resolved_at);
   const doneRegrets = regrets.filter((item) => item.resolved_at);
+  const openFeedback = feedback.filter((item) => !item.resolved_at);
+  const doneFeedback = feedback.filter((item) => item.resolved_at);
   const openReports = reports.filter((item) => !item.resolved_at);
   const resolvedReports = reports.filter((item) => item.resolved_at);
   const review = listings.filter((item) => item.status === "hidden" || item.report_count > 0);
@@ -36,13 +39,18 @@ export async function renderAdmin(view, route, session) {
   view.innerHTML = `
     <section class="page-head">
       <h1 tabindex="-1">Moderación</h1>
-      <p class="lede">${isDemo() ? "Estás viendo datos de ejemplo. En producción esto solo lo abre quien esté en admin_emails." : "Denuncias, avisos ocultos, destacados y turnero."}</p>
+      <p class="lede">${isDemo() ? "Estás viendo datos de ejemplo. En producción esto solo lo abre quien esté en admin_emails." : "Denuncias, reportes, avisos ocultos, destacados y turnero."}</p>
     </section>
     <h2 data-testid="regrets-heading">Arrepentimientos</h2>
     <div class="stack" data-testid="admin-regrets">
       ${openRegrets.length ? openRegrets.map(regretCard).join("") : `<p class="empty">No hay pedidos de arrepentimiento pendientes.</p>`}
     </div>
     ${doneRegrets.length ? `<details class="admin-done"><summary>Arrepentimientos resueltos (${doneRegrets.length})</summary><div class="stack">${doneRegrets.map(regretCard).join("")}</div></details>` : ""}
+    <h2 data-testid="feedback-heading">Reportes y sugerencias</h2>
+    <div class="stack" data-testid="admin-feedback">
+      ${openFeedback.length ? openFeedback.map(feedbackCard).join("") : `<p class="empty">No hay reportes ni sugerencias pendientes.</p>`}
+    </div>
+    ${doneFeedback.length ? `<details class="admin-done"><summary>Resueltos (${doneFeedback.length})</summary><div class="stack">${doneFeedback.map(feedbackCard).join("")}</div></details>` : ""}
     <h2 data-testid="reports-heading">Denuncias</h2>
     <div class="stack" data-testid="admin-reports">
       ${openReports.length ? openReports.map(reportCard).join("") : `<p class="empty">No hay denuncias pendientes.</p>`}
@@ -62,6 +70,9 @@ export async function renderAdmin(view, route, session) {
       if (!confirm("¿Marcar este pedido como resuelto? Hacelo después de cancelar la suscripción y devolver el pago.")) return;
       run(() => adminResolveRegret(button.dataset.resolveRegret), "Pedido marcado como resuelto.");
     });
+  });
+  view.querySelectorAll("[data-resolve-feedback]").forEach((button) => {
+    button.addEventListener("click", () => run(() => adminResolveFeedback(button.dataset.resolveFeedback), "Marcado como resuelto."));
   });
   view.querySelectorAll("[data-resolve]").forEach((button) => {
     button.addEventListener("click", () => run(() => adminResolveReport(button.dataset.resolve), "Denuncia marcada como resuelta."));
@@ -103,6 +114,23 @@ export async function renderAdmin(view, route, session) {
   void route;
 }
 
+
+export function feedbackCard(item) {
+  const done = !!item.resolved_at;
+  const tipo = item.kind === "suggestion" ? "Sugerencia" : "Problema";
+  const mail = item.contact_email
+    ? `<a href="mailto:${esc(item.contact_email)}?subject=${encodeURIComponent("Tu mensaje en Lavalle Alquila")}">${esc(item.contact_email)}</a>`
+    : "sin mail";
+  const owner = item.user_id ? ` · <a href="#/admin/anunciante/${esc(item.user_id)}">Ver la cuenta</a>` : "";
+  return `<article class="owner-card" data-testid="admin-feedback-item" data-resolved="${done ? "1" : "0"}">
+    <p class="eyebrow">${esc(tipo)} · ${esc(reportDay(item.created_at))}</p>
+    <p>${esc(item.message)}</p>
+    <p class="fine">Contacto: ${mail}${owner}${item.route ? ` · Pantalla: ${esc(item.route)}` : ""}${item.user_agent ? ` · ${esc(item.user_agent)}` : ""}</p>
+    ${done ? `<p class="fine">Resuelto el ${esc(reportDay(item.resolved_at))}</p>` : `<div class="row-actions">
+      <button type="button" class="btn btn-small" data-resolve-feedback="${esc(item.id)}" data-testid="resolve-feedback">Marcar resuelto</button>
+    </div>`}
+  </article>`;
+}
 export function regretCard(item) {
   const done = !!item.resolved_at;
   const owner = item.user_id ? `<a href="#/admin/anunciante/${esc(item.user_id)}">Ver la cuenta</a>` : "";

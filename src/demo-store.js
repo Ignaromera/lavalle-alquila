@@ -1,5 +1,6 @@
 import { applyFilters, isPublicListing } from "./filter.js";
 import { normalizeRegret, regretCode } from "./regret.js";
+import { normalizeFeedback } from "./feedback.js";
 import { redeemInMemory } from "./promo.js";
 import { assertReportReason, canReportAgain, clipReportDetails } from "./reports.js";
 import { normalizeSeek, validateSeekFields } from "./seek-fields.js";
@@ -563,6 +564,10 @@ export function createDemoStore() {
     { id: crypto.randomUUID(), owner_id: IDS.marina, title: "Precio y seña", body: "¡Hola! El quincho sale $180.000 el turno mediodía y $220.000 la noche. La seña se paga en persona cuando vienen a verlo.", sort_order: 0, created_at: addDays(-4).toISOString() },
     { id: crypto.randomUUID(), owner_id: IDS.marina, title: "Cómo llegar", body: "Estamos en Belgrano 75, Villa Tulumaya. Entrá por el portón verde, al fondo.", sort_order: 1, created_at: addDays(-3).toISOString() },
   );
+  (store.feedback ||= []).push({
+    id: crypto.randomUUID(), kind: "suggestion", message: "Estaría bueno poder filtrar por cantidad de dormitorios.", contact_email: "martin@ejemplo.com",
+    route: "/", user_agent: "Chrome en Android", user_id: null, created_at: addDays(-2).toISOString(), resolved_at: null,
+  });
   store.regrets.push({
     id: crypto.randomUUID(), code: regretCode(1, addDays(-1)), full_name: "Lucía Gómez", contact_email: "lucia@ejemplo.com",
     account_email: "lucia@ejemplo.com", reason: "Me suscribí al plan equivocado.", user_id: null,
@@ -629,6 +634,7 @@ export function emptyStore() {
 function extrasStore() {
   return {
     regrets: [],
+    feedback: [],
     promoGrants: [],
     reviews: [],
     savedReplies: [],
@@ -1356,6 +1362,39 @@ export function adminRegrets(store) {
 export function adminResolveRegret(store, id) {
   const row = store.regrets.find((item) => item.id === id);
   if (!row) throw new Error("Ese pedido no está");
+  row.resolved_at = new Date().toISOString();
+  return row;
+}
+
+// ---------------------------------------------------------------------------
+// Reportes y sugerencias (modo ejemplo: no se guarda en la base ni se manda mail)
+// ---------------------------------------------------------------------------
+
+export function addFeedback(store, fields, userId = null) {
+  const clean = normalizeFeedback(fields);
+  store.feedback = store.feedback || [];
+  const row = {
+    id: crypto.randomUUID(),
+    kind: clean.kind,
+    message: clean.message,
+    contact_email: clean.email || null,
+    route: clean.route,
+    user_agent: clean.userAgent,
+    user_id: userId,
+    created_at: new Date().toISOString(),
+    resolved_at: null,
+  };
+  store.feedback.push(row);
+  return true;
+}
+
+export function adminFeedback(store) {
+  return [...(store.feedback || [])].sort((a, b) => Number(!!a.resolved_at) - Number(!!b.resolved_at) || new Date(b.created_at) - new Date(a.created_at));
+}
+
+export function adminResolveFeedback(store, id) {
+  const row = (store.feedback || []).find((item) => item.id === id);
+  if (!row) throw new Error("Ese mensaje no está");
   row.resolved_at = new Date().toISOString();
   return row;
 }

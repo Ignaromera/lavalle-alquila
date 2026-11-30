@@ -7,6 +7,7 @@ import { claimDailyView } from "./stats.js";
 import { pickSubscription } from "./plans.js";
 import { normalizeCode } from "./promo.js";
 import { normalizeRegret } from "./regret.js";
+import { normalizeFeedback } from "./feedback.js";
 import { compressImage, readDataUrl } from "./photos.js";
 import { isVenue } from "./geo.js";
 import { normalizeSeek, validateSeekFields } from "./seek-fields.js";
@@ -1358,6 +1359,60 @@ export async function adminResolveRegret(id) {
   const session = await getSession();
   if (!session?.profile.is_admin) throw new Error("No autorizado");
   const { error } = await getClient().from("regret_requests").update({
+    resolved_at: new Date().toISOString(),
+    resolved_by: session.user.id,
+  }).eq("id", id);
+  if (error) throw asError(error);
+}
+
+// ---------------------------------------------------------------------------
+// Reportar un problema o sugerencia
+// ---------------------------------------------------------------------------
+
+/** Guarda el reporte o la sugerencia (sin cuenta). En el modo ejemplo no se guarda ni se manda nada. */
+export async function sendFeedback(fields) {
+  const clean = normalizeFeedback(fields);
+  if (isDemo()) {
+    const session = await getSession();
+    return demo.addFeedback(mem(), clean, session?.user?.id || null);
+  }
+  const { error } = await getClient().rpc("enviar_comentario", {
+    p_tipo: clean.kind,
+    p_mensaje: clean.message,
+    p_email: clean.email,
+    p_ruta: clean.route,
+    p_navegador: clean.userAgent,
+  });
+  if (error) {
+    if (/enviar_comentario|PGRST202|42883|schema cache/i.test(`${error.code} ${error.message}`)) {
+      throw new Error(`No pudimos mandar tu mensaje. Escribinos a ${config.supportEmail}.`);
+    }
+    throw asError(error);
+  }
+  return true;
+}
+
+export async function adminFeedback() {
+  if (isDemo()) return demo.adminFeedback(mem());
+  const session = await getSession();
+  if (!session?.profile.is_admin) throw new Error("Esta sección es solo para el equipo de Lavalle Alquila.");
+  const { data, error } = await getClient()
+    .from("feedback")
+    .select("id, kind, message, contact_email, route, user_agent, user_id, created_at, resolved_at")
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (error) {
+    if (/feedback|42P01|PGRST205|schema cache/i.test(`${error.code} ${error.message}`)) return [];
+    throw asError(error);
+  }
+  return (data || []).sort((a, b) => Number(!!a.resolved_at) - Number(!!b.resolved_at) || new Date(b.created_at) - new Date(a.created_at));
+}
+
+export async function adminResolveFeedback(id) {
+  if (isDemo()) return demo.adminResolveFeedback(mem(), id);
+  const session = await getSession();
+  if (!session?.profile.is_admin) throw new Error("No autorizado");
+  const { error } = await getClient().from("feedback").update({
     resolved_at: new Date().toISOString(),
     resolved_by: session.user.id,
   }).eq("id", id);

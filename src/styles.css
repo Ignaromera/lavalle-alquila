@@ -440,6 +440,10 @@ form .btn-primary.btn-block[type=submit] { margin-top: 28px; }
 .legal a[data-regret] { color: var(--ink); font-weight: 600; text-decoration: underline; }
 .legal-support { margin: 0 0 8px; text-align: center; font-size: 13px; color: var(--muted); }
 .legal-support a { color: var(--muted); }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.feedback-kind { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.feedback-kind legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
+.chip-radio { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
 
 .stats { margin: 8px 0 16px; }
 .week-chart { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; height: 148px; align-items: end; margin-top: 8px; }
