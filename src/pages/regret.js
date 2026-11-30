@@ -1,4 +1,5 @@
 import { isDemo, requestRegret } from "../api.js";
+import { bindEmailFields, validateEmailFields } from "../email.js";
 import { esc } from "../format.js";
 import { REGRET_DAYS } from "../regret.js";
 import { sessionEmail } from "./auth-ui.js";
@@ -9,10 +10,12 @@ export function regretFormHtml(email = "") {
       <input name="name" required autocomplete="name" maxlength="120" />
     </label>
     <label class="field">Tu mail (te mandamos el código de trámite)
-      <input type="email" name="email" required autocomplete="email" inputmode="email" maxlength="200" value="${esc(email)}" />
+      <input type="email" name="email" required autocomplete="email" inputmode="email" maxlength="200" value="${esc(email)}" data-email-input />
+      <p class="field-error" data-email-error role="alert" hidden></p>
     </label>
     <label class="field">Mail de la cuenta de Lavalle Alquila <span class="muted">(si es otro)</span>
-      <input type="email" name="account" autocomplete="off" inputmode="email" maxlength="200" placeholder="El mismo de arriba" />
+      <input type="email" name="account" autocomplete="off" inputmode="email" maxlength="200" placeholder="El mismo de arriba" data-email-input data-email-optional />
+      <p class="field-error" data-email-error role="alert" hidden></p>
     </label>
     <label class="field">Motivo <span class="muted">(opcional)</span>
       <textarea name="reason" rows="3" maxlength="1000"></textarea>
@@ -51,12 +54,14 @@ export async function renderRegret(view, route, session) {
 export function bindRegretForm(view, submit = requestRegret) {
   const form = view.querySelector("[data-regret-form]");
   if (!form) return;
+  bindEmailFields(form);
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const data = new FormData(form);
     const errorBox = form.querySelector("[data-regret-error]");
-    const button = form.querySelector("button[type=submit]");
     errorBox.hidden = true;
+    if (!validateEmailFields(form)) return;
+    const data = new FormData(form);
+    const button = form.querySelector("button[type=submit]");
     button.disabled = true;
     try {
       const fields = { name: data.get("name"), email: data.get("email"), account: data.get("account"), reason: data.get("reason") };

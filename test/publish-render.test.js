@@ -204,3 +204,35 @@ test("al elegir cabaña se pide precio por noche y capacidad, sin horarios de qu
   assert.doesNotMatch(price.textContent, /Precio por mes, en pesos/);
   await closeDom(win);
 });
+
+test("si el perfil no tiene WhatsApp, publicar lo pide en el mismo formulario", async () => {
+  const win = installDom();
+  const { renderPublish } = await import("../src/pages/publish.js");
+  const view = document.createElement("div");
+  document.body.append(view);
+  const incomplete = { ...session, profile: { ...session.profile, whatsapp: "" } };
+  await renderPublish(view, { parts: [] }, incomplete, {
+    loadListings: async () => [],
+    mountMap: () => {},
+  });
+  const form = view.querySelector("[data-testid=publish-form]");
+  const input = form.querySelector("input[name=whatsapp]");
+  assert.ok(input, "tiene que pedir el WhatsApp en el formulario de publicar");
+  assert.equal(input.required, true);
+  assert.equal(view.textContent.includes("Publicás como"), false);
+  await closeDom(win);
+});
+
+test("si el perfil no tiene WhatsApp, un pedido Busco también lo pide en el formulario", async () => {
+  const win = installDom();
+  const { renderSeekNew } = await import("../src/pages/seeks.js");
+  const view = document.createElement("div");
+  document.body.append(view);
+  const incomplete = { ...session, profile: { ...session.profile, whatsapp: "" } };
+  await renderSeekNew(view, { parts: ["busco", "nuevo"], params: new URLSearchParams() }, incomplete);
+  const form = view.querySelector("[data-testid=seek-form]");
+  const input = form.querySelector("input[name=whatsapp]");
+  assert.ok(input, "tiene que pedir el WhatsApp en el formulario de Busco");
+  assert.equal(input.required, true);
+  await closeDom(win);
+});

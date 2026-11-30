@@ -85,6 +85,16 @@ export function isWhatsapp(digits) {
   return /^[0-9]{10,15}$/.test(digits);
 }
 
+/** Vacío es válido en el perfil; si hay número, tiene que estar bien. Tira Error si no. */
+export function optionalWhatsapp(raw) {
+  if (!String(raw ?? "").trim()) return "";
+  const phone = normalizeWhatsapp(raw);
+  if (!isWhatsapp(phone)) {
+    throw new Error("Revisá el WhatsApp: solo números, con código de país. Ejemplo: 2615551234");
+  }
+  return phone;
+}
+
 export function waLink(phone, text) {
   const n = String(phone || "").replace(/\D/g, "");
   return `https://wa.me/${n}?text=${encodeURIComponent(text)}`;

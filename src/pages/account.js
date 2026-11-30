@@ -47,7 +47,7 @@ export async function renderAccount(view, route, session) {
     view.innerHTML = `
       <section class="page-head">
         <h1 tabindex="-1">Tu cuenta</h1>
-        <p class="lede">Creá tu cuenta con tu mail y una contraseña, o entrá con Google, para publicar, renovar o ver los pedidos del turnero. Después te pedimos nombre y WhatsApp. Tu mail no se muestra en el sitio.</p>
+        <p class="lede">Creá tu cuenta con tu mail y una contraseña, o entrá con Google, para publicar, renovar o ver los pedidos del turnero. Después te pedimos tu nombre. El WhatsApp lo vas a completar cuando quieras publicar. Tu mail no se muestra en el sitio.</p>
       </section>
       ${authBoxHtml()}
       ${demoLoginsHtml(DEMO_LOGIN)}
@@ -91,10 +91,13 @@ export async function renderAccount(view, route, session) {
     ${showStats ? statsPanelHtml(listings, seeks, stats, recentDays(7)) : ""}
     ${plan.id === "pro" ? "" : plansCtaHtml(plan)}
     ${isPasswordRecovery() ? recoveryPasswordHtml() : ""}
-    ${!session.profile.whatsapp ? `<p class="note">Para publicar, completá tu nombre y tu WhatsApp. Si entraste con Google, el nombre puede venir solo.</p>` : ""}
-    <form class="stack profile-form" data-profile>
-      <label class="field">Nombre<input name="full_name" required value="${esc(session.profile.full_name)}" /></label>
-      <label class="field">WhatsApp<input name="whatsapp" required inputmode="tel" value="${esc(session.profile.whatsapp)}" /></label>
+    ${!session.profile.whatsapp ? `<p class="note">El WhatsApp no es obligatorio en tu perfil. Si querés publicar un aviso o un pedido, te lo vamos a pedir en ese momento.</p>` : ""}
+    <form class="stack profile-form" data-profile data-testid="profile-form">
+      <label class="field">Nombre<input name="full_name" required autocomplete="name" value="${esc(session.profile.full_name)}" /></label>
+      <label class="field">WhatsApp <span class="opt">(opcional)</span>
+        <input name="whatsapp" inputmode="tel" autocomplete="tel" value="${esc(session.profile.whatsapp)}" data-testid="profile-whatsapp" />
+      </label>
+      <p class="fine" data-testid="profile-whatsapp-hint">Lo vas a necesitar para publicar.</p>
       <button class="btn btn-ghost" type="submit">Guardar perfil</button>
     </form>
     ${isPasswordRecovery() ? "" : recoveryPasswordHtml()}

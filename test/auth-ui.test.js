@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Window } from "happy-dom";
 import { parseAuthLinkParams, validatePasswords } from "../src/api.js";
-import { authBoxHtml, bindAuth, headerAccountLabel, recoveryPasswordHtml } from "../src/pages/auth-ui.js";
+import { authBoxHtml, bindAuth, bindPasswordForm, headerAccountLabel, recoveryPasswordHtml } from "../src/pages/auth-ui.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -148,5 +148,78 @@ test("bindAuth conecta las pestañas de Entrar y Creá tu cuenta", () => {
   bindAuth(document.body, async () => {});
   document.querySelector("[data-testid=auth-tab-signup]").click();
   assert.equal(document.querySelector("[data-auth-panel=signup]").hidden, false);
+  win.happyDOM.close();
+});
+
+test("los campos de contraseña tienen un ojito para mostrarlas y ocultarlas", () => {
+  const win = installDom();
+  document.body.innerHTML = authBoxHtml({ mode: "signup" });
+  bindAuth(document.body, async () => {});
+  const signup = document.querySelector("[data-auth-panel=signup]");
+  const password = signup.querySelector("input[name=password]");
+  const repeat = signup.querySelector("input[name=repeat]");
+  const toggles = signup.querySelectorAll("[data-password-toggle]");
+  assert.equal(toggles.length, 2, "contraseña y repetir, cada una con su ojo");
+  assert.equal(password.type, "password");
+  assert.equal(repeat.type, "password");
+  assert.equal(toggles[0].type, "button");
+  assert.equal(toggles[0].getAttribute("aria-label"), "Mostrar contraseña");
+  password.value = "secreto12";
+  repeat.value = "secreto12";
+  let submitted = false;
+  signup.addEventListener("submit", (event) => { event.preventDefault(); submitted = true; });
+  toggles[0].click();
+  assert.equal(password.type, "text");
+  assert.equal(repeat.type, "password", "cada ojo funciona por su cuenta");
+  assert.equal(toggles[0].getAttribute("aria-label"), "Ocultar contraseña");
+  assert.equal(toggles[0].getAttribute("aria-pressed"), "true");
+  assert.equal(submitted, false, "el ojo no tiene que enviar el formulario");
+  toggles[0].click();
+  assert.equal(password.type, "password");
+  assert.equal(toggles[0].getAttribute("aria-label"), "Mostrar contraseña");
+
+  const login = document.querySelector("[data-auth-panel=login]");
+  assert.equal(login.querySelectorAll("[data-password-toggle]").length, 1);
+  document.body.innerHTML = recoveryPasswordHtml();
+  bindPasswordForm(document.body, async () => {});
+  const form = document.querySelector("[data-testid=password-form]");
+  assert.equal(form.querySelectorAll("[data-password-toggle]").length, 2);
+  const neu = form.querySelector("input[name=password]");
+  form.querySelector("[data-password-toggle]").click();
+  assert.equal(neu.type, "text");
+  win.happyDOM.close();
+});
+
+test("si el mail no tiene un dominio válido, muestra un aviso y no envía el formulario", () => {
+  const win = installDom();
+  document.body.innerHTML = authBoxHtml({ mode: "signup" });
+  bindAuth(document.body, async () => {});
+  const form = document.querySelector("[data-testid=auth-signup]");
+  form.querySelector("[name=email]").value = "lavallealquila@gmailcom";
+  form.querySelector("[name=password]").value = "suficiente";
+  form.querySelector("[name=repeat]").value = "suficiente";
+  form.querySelector("button[type=submit]").click();
+  const error = form.querySelector("[data-email-error]");
+  assert.equal(error.hidden, false);
+  assert.match(error.textContent, /Ese mail no es válido/);
+  assert.match(error.textContent, /lavallealquila@gmail\.com/);
+  assert.equal(form.querySelector("[name=email]").getAttribute("aria-invalid"), "true");
+  assert.equal(document.querySelector("[data-testid=auth-check-email]").hidden, true, "no tiene que pasar al aviso de mail enviado");
+  win.happyDOM.close();
+});
+
+test("en Yo el WhatsApp del perfil no es obligatorio y avisa que hace falta para publicar", async () => {
+  const win = installDom();
+  const api = await import("../src/api.js");
+  const session = await api.signInDemo(api.DEMO_LOGIN[0].id);
+  const { renderAccount } = await import("../src/pages/account.js");
+  const view = document.createElement("div");
+  document.body.append(view);
+  await renderAccount(view, { parts: ["cuenta"], params: new URLSearchParams(), name: "account" }, session);
+  const input = view.querySelector("[data-testid=profile-whatsapp]");
+  assert.ok(input);
+  assert.equal(input.required, false);
+  assert.equal(input.hasAttribute("required"), false);
+  assert.match(view.querySelector("[data-testid=profile-whatsapp-hint]").textContent, /Lo vas a necesitar para publicar/);
   win.happyDOM.close();
 });

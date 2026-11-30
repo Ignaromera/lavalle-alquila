@@ -312,6 +312,20 @@ button.tab { appearance: none; background: transparent; border: 0; width: 100%; 
 .field textarea { min-height: 112px; resize: vertical; }
 .field input:focus, .field select:focus, .field textarea:focus, .auth-box input:focus { outline: none; border-color: var(--orange); box-shadow: 0 0 0 3px rgba(252,111,32,.22); }
 .field input::placeholder, .field textarea::placeholder { color: #9c9183; }
+.password-wrap { position: relative; display: block; margin-top: 7px; }
+.field .password-wrap input, .auth-box .password-wrap input { margin-top: 0; padding-right: 52px; }
+.password-toggle {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  width: 44px; height: 44px; display: grid; place-items: center;
+  margin: 0; padding: 0; border: 0; border-radius: 10px;
+  background: transparent; color: var(--muted); cursor: pointer;
+}
+.password-toggle:hover { color: var(--ink); }
+.password-toggle:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; color: var(--ink); }
+.password-toggle .ico { width: 22px; height: 22px; }
+.field-error { margin: 8px 0 0; font-weight: 600; font-size: 13.5px; color: var(--brick); }
+.field input[aria-invalid="true"], .auth-box input[aria-invalid="true"] { border-color: var(--brick); }
+.field input[aria-invalid="true"]:focus, .auth-box input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px rgba(158,43,37,.18); }
 .checks { display: grid; gap: 10px; margin: 20px 0 0; padding: 0; border: 0; }
 .checks legend { font-weight: 600; font-size: 14px; margin-bottom: 8px; padding: 0; }
 .checkline { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: var(--r-sm); background: var(--cream); font-weight: 600; font-size: 15.5px; cursor: pointer; }

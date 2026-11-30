@@ -3,7 +3,7 @@ import { normalizeRegret, regretCode } from "./regret.js";
 import { redeemInMemory } from "./promo.js";
 import { assertReportReason, canReportAgain, clipReportDetails } from "./reports.js";
 import { validateSeekFields } from "./seek-fields.js";
-import { addDays, clock, hoursLabel, isoDay, normalizeWhatsapp, plusDaysISO } from "./format.js";
+import { addDays, clock, hoursLabel, isoDay, normalizeWhatsapp, optionalWhatsapp, plusDaysISO } from "./format.js";
 import { ALL_TYPES, AMENITY_IDS, DISTRICT_NAMES, isNightly, isVenue, needsCapacity, pointInLavalle } from "./geo.js";
 import { MAX_SAVED_REPLIES, PLANS, UNLIMITED, featuredCount, hasFeature, pickSubscription, planId } from "./plans.js";
 import { averageRating, shortName, validateReply, validateReview } from "./reviews.js";
@@ -710,11 +710,7 @@ export function updateProfile(store, id, fields) {
     person.full_name = name;
   }
   if (fields.whatsapp != null) {
-    const whatsapp = normalizeWhatsapp(fields.whatsapp);
-    if (!/^[0-9]{10,15}$/.test(whatsapp)) {
-      throw new Error("Revisá el WhatsApp: solo números, con código de país. Ejemplo: 2615551234");
-    }
-    person.whatsapp = whatsapp;
+    person.whatsapp = optionalWhatsapp(fields.whatsapp);
   }
   return person;
 }

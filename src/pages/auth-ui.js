@@ -9,7 +9,9 @@ import {
   signUpWithPassword,
   updatePassword,
 } from "../api.js";
+import { bindEmailFields, validateEmailFields } from "../email.js";
 import { esc } from "../format.js";
+import { icon } from "../icons.js";
 import { toast } from "../toast.js";
 
 export const REGRET_MAIL = "jirfcarp@gmail.com";
@@ -43,8 +45,32 @@ export function appendLegalFooter(view) {
 
 function emailField(value = "") {
   return `<label class="field">Email
-    <input type="email" name="email" required autocomplete="email" inputmode="email" placeholder="tu@email.com" value="${esc(value)}" />
+    <input type="email" name="email" required autocomplete="email" inputmode="email" placeholder="tu@email.com" value="${esc(value)}" data-email-input />
+    <p class="field-error" data-email-error role="alert" hidden></p>
   </label>`;
+}
+
+function passwordField(label, attrs) {
+  return `<label class="field">${label}
+    <span class="password-wrap">
+      <input type="password" ${attrs} />
+      <button type="button" class="password-toggle" data-password-toggle aria-label="Mostrar contraseña" aria-pressed="false">${icon("eye")}</button>
+    </span>
+  </label>`;
+}
+
+export function bindPasswordToggles(root) {
+  root.querySelectorAll("[data-password-toggle]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const input = button.closest(".password-wrap")?.querySelector("input");
+      if (!input) return;
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      button.setAttribute("aria-label", show ? "Ocultar contraseña" : "Mostrar contraseña");
+      button.setAttribute("aria-pressed", show ? "true" : "false");
+      button.innerHTML = icon(show ? "eye-off" : "eye");
+    });
+  });
 }
 
 export function authBoxHtml(options = {}) {
@@ -62,11 +88,9 @@ export function authBoxHtml(options = {}) {
       <button type="button" class="seg${tabMode === "login" ? " is-on" : ""}" data-auth-mode="login" data-testid="auth-tab-login">Entrar</button>
       <button type="button" class="seg${tabMode === "signup" ? " is-on" : ""}" data-auth-mode="signup" data-testid="auth-tab-signup">Creá tu cuenta</button>
     </div>
-    <form data-auth-panel="login" data-testid="auth-login" ${mode === "login" ? "" : "hidden"}>
+    <form data-auth-panel="login" data-testid="auth-login" novalidate ${mode === "login" ? "" : "hidden"}>
       ${emailField(email)}
-      <label class="field">Contraseña
-        <input type="password" name="password" required autocomplete="current-password" minlength="8" />
-      </label>
+      ${passwordField("Contraseña", 'name="password" required autocomplete="current-password" minlength="8"')}
       <div class="sheet-actions">
         <button class="btn btn-primary btn-block" type="submit">Entrar</button>
       </div>
@@ -75,20 +99,16 @@ export function authBoxHtml(options = {}) {
         <button type="button" class="linkish" data-auth-mode="forgot" data-testid="auth-create-password">Creá tu contraseña</button>
       </p>
     </form>
-    <form data-auth-panel="signup" data-testid="auth-signup" ${mode === "signup" ? "" : "hidden"}>
+    <form data-auth-panel="signup" data-testid="auth-signup" novalidate ${mode === "signup" ? "" : "hidden"}>
       ${emailField(email)}
-      <label class="field">Contraseña
-        <input type="password" name="password" required autocomplete="new-password" minlength="8" placeholder="Mínimo 8 caracteres" />
-      </label>
-      <label class="field">Repetir contraseña
-        <input type="password" name="repeat" required autocomplete="new-password" minlength="8" />
-      </label>
+      ${passwordField("Contraseña", 'name="password" required autocomplete="new-password" minlength="8" placeholder="Mínimo 8 caracteres"')}
+      ${passwordField("Repetir contraseña", 'name="repeat" required autocomplete="new-password" minlength="8"')}
       <div class="sheet-actions">
         <button class="btn btn-primary btn-block" type="submit">Creá tu cuenta</button>
       </div>
       <p class="fine">Al crearla te mandamos un mail para confirmarla. Hasta que no lo confirmes, no vas a poder entrar.</p>
     </form>
-    <form data-auth-panel="forgot" data-testid="auth-forgot" ${mode === "forgot" ? "" : "hidden"}>
+    <form data-auth-panel="forgot" data-testid="auth-forgot" novalidate ${mode === "forgot" ? "" : "hidden"}>
       <p>Poné tu mail y te mandamos un link para crear o cambiar la contraseña. Sirve también si tu cuenta todavía no tiene.</p>
       ${emailField(email)}
       <div class="sheet-actions">
@@ -98,7 +118,7 @@ export function authBoxHtml(options = {}) {
     </form>
     <div data-auth-panel="check-email" data-testid="auth-check-email" ${mode === "check-email" ? "" : "hidden"}>
       <p class="auth-notice">Te mandamos un mail a <strong data-auth-email>${esc(email)}</strong> para confirmar tu cuenta (revisá también Promociones/Spam).</p>
-      <p>En el mail hay un botón «Confirmar mi cuenta». Tocálo y volvés acá con la sesión iniciada, para completar tu nombre y WhatsApp.</p>
+      <p>En el mail hay un botón «Confirmar mi cuenta». Tocálo y volvés acá con la sesión iniciada, para completar tu nombre.</p>
       <div class="sheet-actions">
         <button type="button" class="btn btn-primary btn-block" data-auth-resend>Reenviar el mail</button>
       </div>
@@ -152,6 +172,8 @@ function setAuthMode(root, mode, email) {
 export function bindAuth(root, onReady) {
   const box = root.querySelector("[data-auth-box]");
   if (!box) return;
+  bindPasswordToggles(box);
+  bindEmailFields(box);
 
   box.querySelector("[data-google]")?.addEventListener("click", async () => {
     try {
@@ -168,11 +190,12 @@ export function bindAuth(root, onReady) {
   const login = box.querySelector("[data-auth-panel=login]");
   login?.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (!validateEmailFields(login)) return;
     const data = new FormData(login);
     const email = String(data.get("email") || "");
     try {
       await signInWithPassword(email, String(data.get("password") || ""));
-      toast("Ya entraste. Si falta, completá tu nombre y WhatsApp.");
+      toast("Ya entraste. Si falta, completá tu nombre.");
       await onReady();
     } catch (error) {
       if (error instanceof AuthNeedConfirmError) {
@@ -186,12 +209,13 @@ export function bindAuth(root, onReady) {
   const signup = box.querySelector("[data-auth-panel=signup]");
   signup?.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (!validateEmailFields(signup)) return;
     const data = new FormData(signup);
     const email = String(data.get("email") || "");
     try {
       const result = await signUpWithPassword(email, String(data.get("password") || ""), String(data.get("repeat") || ""));
       if (result.status === "session") {
-        toast("Tu cuenta está lista. Completá tu nombre y WhatsApp.");
+        toast("Tu cuenta está lista. Completá tu nombre.");
         await onReady();
         return;
       }
@@ -204,6 +228,7 @@ export function bindAuth(root, onReady) {
   const forgot = box.querySelector("[data-auth-panel=forgot]");
   forgot?.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (!validateEmailFields(forgot)) return;
     const data = new FormData(forgot);
     const email = String(data.get("email") || "");
     try {
@@ -234,12 +259,8 @@ export function recoveryPasswordHtml() {
   return `<form class="auth-box" data-password-form data-testid="password-form">
     <h2>${title}</h2>
     <p>${help}</p>
-    <label class="field">Contraseña nueva
-      <input type="password" name="password" required autocomplete="new-password" minlength="8" placeholder="Mínimo 8 caracteres" />
-    </label>
-    <label class="field">Repetir contraseña
-      <input type="password" name="repeat" required autocomplete="new-password" minlength="8" />
-    </label>
+    ${passwordField("Contraseña nueva", 'name="password" required autocomplete="new-password" minlength="8" placeholder="Mínimo 8 caracteres"')}
+    ${passwordField("Repetir contraseña", 'name="repeat" required autocomplete="new-password" minlength="8"')}
     <div class="sheet-actions">
       <button class="btn btn-primary btn-block" type="submit">Guardar contraseña</button>
     </div>
@@ -249,6 +270,7 @@ export function recoveryPasswordHtml() {
 export function bindPasswordForm(root, onReady) {
   const form = root.querySelector("[data-password-form]");
   if (!form) return;
+  bindPasswordToggles(form);
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const data = new FormData(form);

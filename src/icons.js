@@ -11,7 +11,10 @@ const PATHS = {
   wa: '<path d="M4 20l1.4-4.2A8 8 0 1 1 8.4 18.8z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-.8.8c-.8-.4-1.6-1.2-2-2l.8-.8-1-2z"/>',
   cam: '<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.2"/>',
   nav: '<path d="M4 11l16-7-7 16-2-7z"/>',
+  eye: '<path d="M3 12s3.2-6.5 9-6.5S21 12 21 12s-3.2 6.5-9 6.5S3 12 3 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  "eye-off": '<path d="M4 4l16 16"/><path d="M10.1 6.2A8.2 8.2 0 0 1 12 5.5c5.8 0 9 6.5 9 6.5a16 16 0 0 1-3.3 4"/><path d="M6.2 8.2C4.4 9.5 3 12 3 12s3.2 6.5 9 6.5c1.5 0 2.8-.3 4-.9"/><circle cx="12" cy="12" r="2.8"/>',
 };
+
 
 export function icon(name) {
   return `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${PATHS[name] || ""}</svg>`;

@@ -2,12 +2,13 @@
  * Botón de arrepentimiento: validación del formulario (la misma que hace la base).
  * Ley 24.240 art. 34 y Res. SCI 424/2020: 10 días corridos, sin cuenta, código de trámite.
  */
+import { isValidEmail } from "./email.js";
+
 export const REGRET_DAYS = 10;
-const MAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export function isEmail(value) {
   const v = String(value || "").trim();
-  return v.length <= 200 && MAIL.test(v);
+  return v.length <= 200 && isValidEmail(v);
 }
 
 /** Limpia y valida lo que carga la persona. Tira un Error con un texto para mostrar. */

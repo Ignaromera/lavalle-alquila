@@ -120,3 +120,22 @@ test("código de regalo en Planes (modo ejemplo): DEMO15 pasa a Pro y la cajita 
   await assert.rejects(api.redeemPromoCode("DEMO15"), /Ya usaste/);
   win.happyDOM.close();
 });
+
+test("arrepentimiento: un mail sin punto en el dominio muestra el aviso debajo del campo", async () => {
+  const win = installDom();
+  const { renderRegret } = await import("../src/pages/regret.js");
+  const view = document.createElement("div");
+  document.body.append(view);
+  await renderRegret(view, { parts: [], params: new URLSearchParams() }, null);
+  const form = view.querySelector("[data-testid=regret-form]");
+  form.querySelector("[name=name]").value = "Ana Pérez";
+  form.querySelector("[name=email]").value = "lavallealquila@gmailcom";
+  form.dispatchEvent(new win.Event("submit", { cancelable: true }));
+  await tick();
+  const error = form.querySelector("[data-email-error]");
+  assert.equal(error.hidden, false);
+  assert.match(error.textContent, /Ese mail no es válido/);
+  assert.match(error.textContent, /gmail\.com/);
+  assert.equal(view.querySelector("[data-testid=regret-done]"), null);
+  win.happyDOM.close();
+});

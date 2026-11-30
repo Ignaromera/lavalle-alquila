@@ -180,6 +180,7 @@ begin
   if new.full_name is not null and char_length(new.full_name) < 2 then
     raise exception 'Escribí tu nombre';
   end if;
+  new.whatsapp := nullif(btrim(new.whatsapp), '');
   if new.whatsapp is not null and new.whatsapp !~ '^[0-9]{10,15}$' then
     raise exception 'Revisá el WhatsApp: solo números, con código de país';
   end if;

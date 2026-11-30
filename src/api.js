@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { config, isConfigured } from "./config.js";
 import * as demo from "./demo-store.js";
 import { applyFilters } from "./filter.js";
-import { clock, isoDay, normalizeWhatsapp } from "./format.js";
+import { clock, isoDay, normalizeWhatsapp, optionalWhatsapp } from "./format.js";
 import { claimDailyView } from "./stats.js";
 import { pickSubscription } from "./plans.js";
 import { normalizeCode } from "./promo.js";
@@ -442,12 +442,12 @@ export async function ensureDemoProfile({ full_name, whatsapp }) {
 export async function saveProfile({ full_name, whatsapp }) {
   const session = await getSession();
   if (!session) throw new Error("Entrá con tu email para guardar el perfil");
-  const phone = normalizeWhatsapp(whatsapp);
+  const phone = optionalWhatsapp(whatsapp);
   if (isDemo()) {
     demo.updateProfile(mem(), session.user.id, { full_name, whatsapp: phone });
     return getSession();
   }
-  const payload = { full_name: full_name.trim(), whatsapp: phone };
+  const payload = { full_name: full_name.trim(), whatsapp: phone || null };
   let { data, error } = await getClient().from("profiles").update(payload).eq("id", session.user.id).select("*").maybeSingle();
   if (error) throw asError(error);
   if (!data) {
