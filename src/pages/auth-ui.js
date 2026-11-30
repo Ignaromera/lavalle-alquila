@@ -88,7 +88,7 @@ export function authBoxHtml(options = {}) {
   return `<div class="auth-box" data-auth-box data-mode="${esc(mode)}">
     ${heading ? "<h2>Entrá o creá tu cuenta</h2>" : ""}
     <button type="button" class="btn btn-google" data-google data-testid="google-login"${isDemo() ? " disabled" : ""}>Continuar con Google</button>
-    ${isDemo() ? `<p class="fine">Entrar con Google se habilita cuando conectás Supabase. Mientras tanto usá una cuenta de ejemplo.</p>` : ""}
+    ${isDemo() ? `<p class="fine">En el ejemplo no se puede entrar con Google. Usá una de las cuentas de ejemplo.</p>` : ""}
     <p class="or">o con tu email</p>
     <div class="segment" data-auth-tabs ${showTabs && (mode === "login" || mode === "signup") ? "" : "hidden"}>
       <button type="button" class="seg${tabMode === "login" ? " is-on" : ""}" data-auth-mode="login" data-testid="auth-tab-login">Entrar</button>

@@ -212,7 +212,7 @@ function isPermissionError(error) {
 function asError(error) {
   const msg = String(error?.message || error || "No se pudo completar");
   if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) {
-    return new Error("Sin conexión con Supabase. Revisá la URL y tu internet.");
+    return new Error("No pudimos conectar con el sitio. Revisá tu internet y probá de nuevo.");
   }
   if (/booking_requests_one_confirmed|ya tiene una reserva confirmada/i.test(msg)) {
     return new Error("Ese turno ya tiene una reserva confirmada");
@@ -323,7 +323,7 @@ export async function getSession() {
 
 export async function signInWithGoogle() {
   if (isDemo()) {
-    throw new Error("En el modo ejemplo no se abre Google. Conectá Supabase para usarlo.");
+    throw new Error("En el ejemplo no se puede entrar con Google. Usá una de las cuentas de ejemplo.");
   }
   const { error } = await getClient().auth.signInWithOAuth({
     provider: "google",
@@ -338,7 +338,7 @@ export async function signUpWithPassword(email, password, repeat) {
   validatePasswords(password, repeat);
   const trimmed = email.trim();
   if (isDemo()) {
-    throw new Error("En el modo ejemplo no se crean cuentas. Usá una cuenta de ejemplo o configurá Supabase.");
+    throw new Error("En el ejemplo no se crean cuentas nuevas. Usá una de las cuentas de ejemplo.");
   }
   const { data, error } = await getClient().auth.signUp({
     email: trimmed,
