@@ -6,6 +6,7 @@ import { fullDb } from "./full-db.js";
 // «Busco» con varios tipos y distritos, tipo de alquiler y «¿Para cuándo?».
 const PREV = ["migration-cabana-busco.sql", "migration-resenas.sql", "migration-pro-extras.sql", "migration-cabana-noche.sql", "migration-whatsapp-opcional.sql"];
 const MIGRATION = readFileSync(new URL("../supabase/migration-busco-multiple.sql", import.meta.url), "utf8");
+const NEXT = readFileSync(new URL("../supabase/migration-busco-urgency-opcional.sql", import.meta.url), "utf8");
 let t;
 let oldCasa;
 let oldAny;
@@ -23,7 +24,8 @@ before(async () => {
   oldAny = await insert("cualquiera", null, null);
   oldQuincho = await insert("quincho", null, "2099-12-20", 40);
   await t.db.exec(MIGRATION);
-  await t.db.exec(MIGRATION); // se puede correr dos veces
+  await t.db.exec(NEXT);
+  await t.db.exec(NEXT); // se puede correr dos veces
 });
 
 const seek = (uid, fields) => {
@@ -45,7 +47,7 @@ test("migración: los pedidos viejos pasan a arrays sin perder datos y se siguen
   assert.equal(byId[oldQuincho].stay_kind, "por_dias");
   assert.equal(byId[oldQuincho].check_in, "2099-12-20", "la fecha vieja pasa a fecha de entrada");
   assert.equal(byId[oldQuincho].wanted_date, "2099-12-20");
-  assert.equal(byId[oldQuincho].urgency, "mas_adelante");
+  assert.equal(byId[oldQuincho].urgency, null, "en «Por días» no queda «para cuándo»");
 });
 
 test("nuevo pedido con varios tipos y distritos: columnas viejas alineadas y validaciones", async () => {
@@ -60,7 +62,11 @@ test("nuevo pedido con varios tipos y distritos: columnas viejas alineadas y val
   assert.match(await t.fails(seek(u, { types: ["cabana"], people: 2, stay_kind: "por_dias", check_in: "2020-01-01" })), /La fecha ya pasó/);
   assert.match(await t.fails(seek(u, { types: ["cabana"], people: 2, stay_kind: "por_dias", check_in: "2099-01-10", check_out: "2099-01-05" })), /seeks_dates_check/);
   const odd = await seek(u, { types: ["casa"], urgency: "mañana" });
-  assert.equal((await t.one("select urgency from public.seeks where id = $1", [odd])).urgency, "sin_apuro", "un valor raro queda en «Sin apuro»");
+  assert.equal((await t.one("select urgency from public.seeks where id = $1", [odd])).urgency, null, "un valor raro o vacío queda sin «para cuándo»");
+  const empty = await seek(u, { types: ["casa"] });
+  assert.equal((await t.one("select urgency from public.seeks where id = $1", [empty])).urgency, null);
+  const days = await seek(u, { types: ["cabana"], people: 2, stay_kind: "por_dias", urgency: "ya", check_in: "2099-01-10" });
+  assert.equal((await t.one("select urgency from public.seeks where id = $1", [days])).urgency, null, "por días descarta el «para cuándo»");
 });
 
 test("por días: guarda entrada y salida; para vivir descarta fechas; solo cabaña infiere por días", async () => {

@@ -50,6 +50,8 @@ test("Busco: campos nuevos, detalle y filtro (los viejos «cualquiera» salen en
   assert.deepEqual(casa.districts, ["Villa Tulumaya"], "descarta distritos inventados");
   assert.equal(casa.stay_kind, "para_vivir", "por defecto, para vivir");
   assert.equal(casa.urgency, "ya");
+  assert.equal(validateSeekFields({ types: ["casa"] }, now).urgency, null, "«para cuándo» es opcional");
+  assert.equal(validateSeekFields({ types: ["cabana"], people: "2", stay_kind: "por_dias", urgency: "ya" }, now).urgency, null, "por días no guarda «para cuándo»");
   assert.equal(casa.check_in, null, "para vivir no lleva fechas");
   assert.equal(validateSeekFields({ types: ["cabana"], people: "2" }, now).stay_kind, "por_dias", "solo cabaña: por días");
   assert.match(seekDetails({ types: ["quincho"], stay_kind: "por_dias", people: 60, check_in: "2026-12-20" }), /^Para 60 personas · Fecha: domingo,? 20 de diciembre$/);
@@ -71,10 +73,11 @@ test("Busco: renglón de resumen con tipos, distritos, tipo de alquiler y para c
   );
   assert.equal(
     seekHeadline({ types: ["quincho", "salon", "cabana"], districts: [], stay_kind: "por_dias", urgency: "proximo_mes" }),
-    "Quincho, salón o cabaña · Por días · En el próximo mes",
+    "Quincho, salón o cabaña · Por días",
   );
-  assert.equal(seekHeadline({ type: "cualquiera", district: null }), "Cualquiera · Para vivir · Sin apuro", "pedido viejo sin campos nuevos");
-  assert.equal(seekHeadline({ type: "local", district: "Jocolí" }), "Local · Jocolí · Para vivir · Sin apuro");
+  assert.equal(seekHeadline({ type: "cualquiera", district: null }), "Cualquiera · Para vivir", "pedido viejo sin «para cuándo» no lo inventa");
+  assert.equal(seekHeadline({ type: "local", district: "Jocolí" }), "Local · Jocolí · Para vivir");
+  assert.equal(seekHeadline({ types: ["casa"], stay_kind: "para_vivir", urgency: null }), "Casa · Para vivir");
 });
 
 test("demo-store: Busco guarda personas y fecha; reseñas se ocultan con 3 denuncias de cuentas distintas", () => {
@@ -200,7 +203,9 @@ test("Busco: casillas de tipo y distrito, para vivir o por días, ¿para cuándo
   assert.equal(form.querySelectorAll("[name=types]").length, 7, "siete tipos con casillas");
   assert.equal(form.querySelector("[name=types][value=cualquiera]"), null, "ya no hay «Cualquier cosa»");
   assert.equal(form.querySelector("[data-testid=seek-stay-para_vivir]").checked, true, "para vivir por defecto");
-  assert.equal(form.querySelector("[data-testid=seek-urgency-sin_apuro]").checked, true);
+  assert.equal(form.querySelector("[data-testid=seek-urgency]").hidden, false);
+  assert.match(form.querySelector("[data-testid=seek-urgency] legend").textContent, /opcional/);
+  assert.ok([...form.querySelectorAll("[name=urgency]")].every((input) => !input.checked), "ningún «para cuándo» marcado");
   assert.equal(form.querySelector("[data-testid=seek-district-any]").checked, true, "cualquier distrito por defecto");
   assert.equal(view.querySelector("[data-seek-dates]").hidden, true, "las fechas no aparecen para vivir");
   assert.equal(view.textContent.includes("Para qué fecha"), false);
@@ -233,10 +238,13 @@ test("Busco: casillas de tipo y distrito, para vivir o por días, ¿para cuándo
   view.innerHTML = "";
   await renderSeekNew(view, { parts: ["busco", "nuevo"], params: new URLSearchParams() }, session);
   const form2 = view.querySelector("[data-testid=seek-form]");
+  form2.querySelector("[data-testid=seek-urgency-ya]").checked = true;
   const quincho = form2.querySelector("[data-testid=seek-type-quincho]");
   quincho.checked = true;
   quincho.dispatchEvent(new win.Event("change", { bubbles: true }));
   assert.equal(form2.querySelector("[data-testid=seek-stay-por_dias]").checked, true);
+  assert.equal(form2.querySelector("[data-testid=seek-urgency]").hidden, true, "en «Por días» se oculta «¿Para cuándo?»");
+  assert.ok([...form2.querySelectorAll("[name=urgency]")].every((input) => !input.checked), "al pasar a por días se limpia el «para cuándo»");
   assert.equal(view.querySelector("[data-seek-dates]").hidden, false);
   assert.equal(view.querySelector("[data-testid=seek-people]").required, true);
   assert.match(view.querySelector("[data-budget-label]").textContent, /por día/);

@@ -3,7 +3,7 @@ import { before, test } from "node:test";
 import { fullDb } from "./full-db.js";
 
 // Prueba las migraciones nuevas sobre la base completa (schema + todas las migraciones).
-const NEW = ["migration-cabana-busco.sql", "migration-resenas.sql", "migration-pro-extras.sql", "migration-cabana-noche.sql", "migration-whatsapp-opcional.sql", "migration-busco-multiple.sql"];
+const NEW = ["migration-cabana-busco.sql", "migration-resenas.sql", "migration-pro-extras.sql", "migration-cabana-noche.sql", "migration-whatsapp-opcional.sql", "migration-busco-multiple.sql", "migration-busco-urgency-opcional.sql"];
 let t;
 
 before(async () => {

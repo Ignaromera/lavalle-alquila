@@ -103,15 +103,15 @@ function formatDay(value) {
 
 /**
  * Valida los campos de «Busco»: al menos un tipo, distritos opcionales (vacío = cualquiera),
- * tipo de alquiler, «¿Para cuándo?», personas si hay cabaña/quincho/salón, y fechas de entrada y
- * salida si eligió «Por días».
+ * tipo de alquiler, «¿Para cuándo?» (opcional, solo en «Para vivir»), personas si hay cabaña/quincho/salón,
+ * y fechas de entrada y salida si eligió «Por días».
  */
 export function validateSeekFields(input = {}, now = new Date()) {
   const types = uniqueInOrder(asList(input.types ?? input.type).map(String).filter((id) => SEEK_TYPE_IDS.has(id)));
   if (!types.length) throw new Error("Elegí qué tipo de lugar buscás");
   const districts = uniqueInOrder(asList(input.districts ?? input.district).map(String).filter((name) => DISTRICT_SET.has(name)));
   const stay_kind = STAY_LABEL[input.stay_kind] ? input.stay_kind : inferredStayKind(types);
-  const urgency = URGENCY_LABEL[input.urgency] ? input.urgency : "sin_apuro";
+  const urgency = stay_kind === "por_dias" || !URGENCY_LABEL[input.urgency] ? null : input.urgency;
   const rawPeople = String(input.people ?? "").replace(/\D/g, "");
   const people = rawPeople ? Number(rawPeople) : null;
   if (people != null && (people < 1 || people > 2000)) throw new Error("La cantidad de personas va de 1 a 2000");
@@ -145,7 +145,7 @@ export function normalizeSeek(seek) {
   const types = seekTypes(seek);
   const districts = seekDistricts(seek);
   const stay_kind = STAY_LABEL[seek.stay_kind] ? seek.stay_kind : inferredStayKind(types);
-  const urgency = URGENCY_LABEL[seek.urgency] ? seek.urgency : "sin_apuro";
+  const urgency = stay_kind === "por_dias" || !URGENCY_LABEL[seek.urgency] ? null : seek.urgency;
   return {
     ...seek,
     types,

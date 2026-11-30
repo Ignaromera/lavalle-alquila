@@ -147,8 +147,8 @@ export async function renderSeekNew(view, route, session) {
         ${STAY_KINDS.map((item, i) => `<label class="checkline"><input type="radio" name="stay_kind" value="${item.id}" ${i === 0 ? "checked" : ""} data-testid="seek-stay-${item.id}" />${esc(item.label)}</label>`).join("")}
       </fieldset>
       <fieldset class="checks tight cols" data-testid="seek-urgency">
-        <legend>¿Para cuándo?</legend>
-        ${URGENCIES.map((item) => `<label class="checkline"><input type="radio" name="urgency" value="${item.id}" ${item.id === "sin_apuro" ? "checked" : ""} data-testid="seek-urgency-${item.id}" />${esc(item.label)}</label>`).join("")}
+        <legend>¿Para cuándo? <span class="opt">(opcional)</span></legend>
+        ${URGENCIES.map((item) => `<label class="checkline"><input type="radio" name="urgency" value="${item.id}" data-testid="seek-urgency-${item.id}" />${esc(item.label)}</label>`).join("")}
       </fieldset>
       <div class="field-row" data-seek-dates hidden>
         <label class="field">Fecha de entrada <span class="opt">(opcional)</span>
@@ -193,8 +193,11 @@ export async function renderSeekNew(view, route, session) {
     view.querySelector("[data-people-hint]").hidden = !needPeople;
     view.querySelector("[data-budget-label]").textContent = seekBudgetLabel(types, stay);
     form.elements.people.placeholder = types.some((type) => type === "quincho" || type === "salon") ? "Ej.: 50" : "Ej.: 4";
+    view.querySelector("[data-testid=seek-urgency]").hidden = stay === "por_dias";
     view.querySelector("[data-seek-dates]").hidden = stay !== "por_dias";
-    if (stay !== "por_dias") {
+    if (stay === "por_dias") {
+      form.querySelectorAll("[name=urgency]").forEach((input) => { input.checked = false; });
+    } else {
       form.elements.check_in.value = "";
       form.elements.check_out.value = "";
     }

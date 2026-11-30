@@ -467,7 +467,7 @@ export function createDemoStore() {
       district: null,
       districts: [],
       stay_kind: "por_dias",
-      urgency: "proximo_mes",
+      urgency: null,
       budget_ars: 250000,
       note: "Cumpleaños de 15 de mi hija. Necesitamos pileta y lugar para un DJ.",
       people: 60,
