@@ -29,6 +29,16 @@ test("normaliza tipo, recorta y exige un mensaje; el mail es opcional", () => {
   assert.equal(feedbackWaitMs(1_000 + 60_000, mem), 0);
 });
 
+test("el formulario aclara cómo mandar una captura, sin aceptar archivos", () => {
+  const win = mount(feedbackFormHtml());
+  const hint = win.document.querySelector("[data-testid=feedback-capture-hint]");
+  assert.ok(hint);
+  assert.equal(hint.textContent, "¿Querés mandarnos una captura? Dejá tu mail y te respondemos para que nos la envíes.");
+  assert.ok(hint.classList.contains("fine"));
+  assert.equal(win.document.querySelector("input[type=file]"), null);
+  win.happyDOM.close();
+});
+
 test("el pie tiene el enlace discreto y recuerda la pantalla", () => {
   const win = new Window({ url: "https://lavallealquila.com.ar/#/mapa" });
   globalThis.location = win.location;

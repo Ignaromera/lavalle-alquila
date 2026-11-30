@@ -17,6 +17,7 @@ export function feedbackFormHtml(email = "") {
     <label class="field">Tu mail <span class="muted">(opcional, si querés respuesta)</span>
       <input type="email" name="email" autocomplete="email" inputmode="email" maxlength="200" value="${esc(email)}" data-email-input data-email-optional data-testid="feedback-email" />
       <p class="field-error" data-email-error role="alert" hidden></p>
+      <p class="fine" data-testid="feedback-capture-hint">¿Querés mandarnos una captura? Dejá tu mail y te respondemos para que nos la envíes.</p>
     </label>
     <label class="hp" aria-hidden="true">No completar <input name="website" tabindex="-1" autocomplete="off" /></label>
     <p class="form-error error" data-feedback-error role="alert" hidden></p>
