@@ -53,7 +53,7 @@ export async function renderPublish(view, route, session, hooks = {}) {
   view.innerHTML = `
     <section class="page-head">
       <h1 tabindex="-1">${editingId ? "Editar aviso" : "Publicá tu aviso"}</h1>
-      <p class="lede">En el teléfono, en un par de minutos. Sale publicado al toque: no hay aprobación previa.</p>
+      <p class="lede">Se publica al toque, en un par de minutos.</p>
     </section>
     <p class="plan-note" data-testid="plan-note">Plan <strong>${esc(plan.name)}</strong> · ${esc(note.text)} ${note.cta ? `${esc(note.cta)} ` : ""}${plan.id === "pro" ? "" : `<a href="#/planes">${plan.id === "plus" ? "Pasá a Pro" : "Ver planes"}</a>`}</p>
     ${isDemo() ? demoNoticeHtml() : ""}
@@ -67,7 +67,7 @@ export async function renderPublish(view, route, session, hooks = {}) {
         </label>
         <label class="field">WhatsApp
           <input name="whatsapp" required inputmode="tel" autocomplete="tel" placeholder="2615551234" value="${esc(session?.profile.whatsapp || "")}" data-testid="publish-whatsapp" />
-          <span class="fine wa-hint" data-wa-hint data-testid="publish-whatsapp-hint">Lo usamos para el botón de consulta. Podés escribirlo con o sin el 15 o el 54.</span>
+          <span class="fine wa-hint" data-wa-hint data-testid="publish-whatsapp-hint">Es el número del botón de consulta.</span>
         </label>`}
       <div class="segment" role="tablist">
         <button type="button" class="seg${kind === "housing" ? " is-on" : ""}" data-kind="housing">Para vivir o trabajar</button>
@@ -85,14 +85,14 @@ export async function renderPublish(view, route, session, hooks = {}) {
       <label class="field" data-price ${kind === "venue" ? "hidden" : ""}><span data-price-label>${existing && isNightly(existing.type) ? "Precio por noche, en pesos" : "Precio por mes, en pesos"}</span>
         <input name="price" inputmode="numeric" placeholder="${existing && isNightly(existing.type) ? "55000" : "450000"}" value="${existing && !isVenue(existing.type) ? esc(existing.price_ars) : ""}" />
       </label>
-      <p class="fine" data-month ${kind === "venue" ? "hidden" : ""} data-price-hint>${existing && isNightly(existing.type) ? "El precio de las cabañas es por noche." : "El precio de casas, departamentos, locales y terrenos es por mes. Las cabañas van por noche."}</p>
+      <p class="fine" data-month ${kind === "venue" ? "hidden" : ""} data-price-hint>${existing && isNightly(existing.type) ? "El precio de las cabañas es por noche." : "Por mes. Si es cabaña, el precio es por noche."}</p>
       <label class="field">Distrito
         <select name="district">${districtOptions(existing?.district || "", "Elegí un distrito")}</select>
       </label>
       <label class="field">Dirección
         <input name="address" maxlength="160" required placeholder="Calle y número, o una referencia" value="${esc(existing?.address || "")}" data-testid="address-input" />
       </label>
-      <p class="fine">Obligatoria. Por ejemplo: San Martín 450, o «casa colorada a 4 cuadras de la plaza».</p>
+      <p class="fine">Ej.: San Martín 450, o una referencia.</p>
       <label class="field">Requisitos
         <textarea name="requirements" maxlength="500" placeholder="Garantía, depósito, contrato…">${esc(existing?.requirements || "")}</textarea>
       </label>
@@ -106,7 +106,7 @@ export async function renderPublish(view, route, session, hooks = {}) {
       <div data-venue ${kind === "housing" ? "hidden" : ""}>
         <fieldset class="slot-editor" data-testid="slot-editor">
           <legend>Horarios y precios</legend>
-          <p class="fine">Armá los horarios que ofrecés. Cada uno lleva nombre, hora de inicio, hora de fin y precio. Si el fin es más temprano que el inicio, se entiende que termina al día siguiente (por ejemplo 20:00–04:00).</p>
+          <p class="fine">Cada horario lleva nombre, hora y precio. Si el fin es más temprano que el inicio, termina al día siguiente (ej. 20:00–04:00).</p>
           <div class="segment">
             <button type="button" class="seg" data-offer-mode="turnos">Por turnos</button>
             <button type="button" class="seg" data-offer-mode="dia">Día completo</button>
@@ -251,7 +251,7 @@ export async function renderPublish(view, route, session, hooks = {}) {
     if (priceLabel) priceLabel.textContent = cabana ? "Precio por noche, en pesos" : "Precio por mes, en pesos";
     if (priceHint) priceHint.textContent = cabana
       ? "El precio de las cabañas es por noche."
-      : "El precio de casas, departamentos, locales y terrenos es por mes. Las cabañas van por noche.";
+      : "Por mes. Si es cabaña, el precio es por noche.";
     if (priceInput) priceInput.placeholder = cabana ? "55000" : "450000";
     if (cap) cap.hidden = !showCapacity;
     if (capInput) {

@@ -138,7 +138,7 @@ export async function renderSeekNew(view, route, session) {
     ${!session ? demoLoginsHtml(DEMO_LOGIN) : ""}
     <form class="stack" data-testid="seek-form">
       ${ready ? "" : `<label class="field">Tu nombre<input name="full_name" required value="${esc(session?.profile.full_name || "")}" /></label>
-        <label class="field">WhatsApp<input name="whatsapp" required inputmode="tel" placeholder="2615551234" value="${esc(session?.profile.whatsapp || "")}" data-testid="seek-whatsapp" /><span class="fine wa-hint" data-wa-hint data-testid="seek-whatsapp-hint">Lo usamos para que te escriban los que tienen algo para ofrecerte.</span></label>`}
+        <label class="field">WhatsApp<input name="whatsapp" required inputmode="tel" placeholder="2615551234" value="${esc(session?.profile.whatsapp || "")}" data-testid="seek-whatsapp" /><span class="fine wa-hint" data-wa-hint data-testid="seek-whatsapp-hint">Es el número al que te van a escribir.</span></label>`}
       <fieldset class="checks tight cols" data-testid="seek-types">
         <legend>Qué tipo de lugar buscás</legend>
         ${SEEK_TYPES.map((type) => `<label class="checkline"><input type="checkbox" name="types" value="${type.id}" ${defaults.types.includes(type.id) ? "checked" : ""} data-testid="seek-type-${type.id}" />${esc(type.label)}</label>`).join("")}

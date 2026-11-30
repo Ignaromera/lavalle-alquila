@@ -43,8 +43,9 @@ function fromPath(route) {
 export async function renderFeedback(view, route, session) {
   view.innerHTML = `
     <section class="page-head">
-      <h1 tabindex="-1">Reportar un problema o sugerencia</h1>
-      <p class="lede">¿Algo no anduvo o se te ocurre cómo mejorar Lavalle Alquila? Contanos en pocas palabras. No hace falta tener cuenta.</p>
+      <h1 tabindex="-1">Ayuda</h1>
+      <p class="lede">Escribinos a <a href="mailto:${SUPPORT_MAIL}">${SUPPORT_MAIL}</a> o dejá un mensaje. No hace falta tener cuenta.</p>
+      <p><a class="btn btn-ghost" href="#/como-funciona" data-testid="ayuda-como-funciona">Cómo funciona la página</a></p>
     </section>
     <div data-feedback-slot>${feedbackFormHtml(sessionEmail(session))}</div>
     <p class="fine">Para denunciar un aviso usá el botón «Denunciar» del aviso.</p>`;

@@ -10,7 +10,7 @@ export function statsPanelHtml(listings, seeks, rows, days) {
   ];
   return `<section class="stats" data-testid="stats-panel">
     <h2>Tus números</h2>
-    <p class="fine">Visitas, veces que tocaron Compartir y clics a WhatsApp. Cada visita cuenta una sola vez por persona y por día. No guardamos quién miró.</p>
+    <p class="fine">Visitas, compartidos y clics a WhatsApp. Cada visita cuenta una vez por persona y por día.</p>
     <div class="week-chart" role="img" aria-label="Actividad de los últimos 7 días">
       ${series.map((day) => `<div class="week-col">
         <div class="week-bars">

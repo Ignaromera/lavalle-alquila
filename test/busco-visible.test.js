@@ -56,7 +56,6 @@ test("el inicio muestra la tarjeta de busco alquiler y ya no el link chico", asy
     const card = view.querySelector("[data-testid=seek-cta]");
     assert.ok(card, "tiene que estar la tarjeta");
     assert.match(card.textContent, /¿No encontrás lo que buscás\?/);
-    assert.match(card.textContent, /dueños te escriban/);
     const button = card.querySelector(".btn-primary");
     assert.equal(button.getAttribute("href"), "#/busco/nuevo");
     assert.match(button.textContent, /Publicar lo que busco/);

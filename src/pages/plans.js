@@ -73,7 +73,7 @@ function codeBoxHtml() {
       </label>
       <button class="btn btn-primary" type="submit" data-testid="code-submit">Usar código</button>
     </form>
-    <p class="fine">Si te pasamos un código, cargalo acá. Es para cuentas en el plan Gratis y se usa una sola vez.</p>
+    <p class="fine">Para cuentas en el plan Gratis. Se usa una sola vez.</p>
   </aside>`;
 }
 
@@ -161,7 +161,6 @@ export async function renderPlans(view, route, session) {
     ${yearlyIds.length ? `
     <section class="plans-yearly" data-testid="planes-anuales" aria-labelledby="planes-anuales-titulo">
       <h2 id="planes-anuales-titulo">Pagá por año y ahorrá</h2>
-      <p>Un solo pago, el mismo plan, menos plata a lo largo del año.</p>
       <div class="plans">
         ${yearlyIds.map((id) => cardHtml(id, "year", mark)).join("")}
       </div>

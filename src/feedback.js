@@ -1,7 +1,7 @@
 /** «Reportar un problema o sugerencia»: validación (la misma que hace la base) y anti-spam en el navegador. */
 import { isValidEmail } from "./email.js";
 
-export const FEEDBACK_HREF = "#/sugerencias";
+export const FEEDBACK_HREF = "#/ayuda";
 export const FEEDBACK_MAX = 2000;
 export const FEEDBACK_MIN = 5;
 /** Espera mínima entre dos envíos desde el mismo navegador. */
@@ -10,7 +10,8 @@ const LAST_KEY = "la:feedback:last";
 
 export function feedbackHref(fromPath = "") {
   const from = String(fromPath || "").trim();
-  return from && from !== "/sugerencias" ? `${FEEDBACK_HREF}?desde=${encodeURIComponent(from)}` : FEEDBACK_HREF;
+  const here = from === "/sugerencias" || from === "/ayuda";
+  return from && !here ? `${FEEDBACK_HREF}?desde=${encodeURIComponent(from)}` : FEEDBACK_HREF;
 }
 
 /** Limpia y valida. Tira un Error con un texto para mostrar. */

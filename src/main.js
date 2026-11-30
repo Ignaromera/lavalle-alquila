@@ -41,7 +41,7 @@ const TITLES = {
   turnero: "Turnero",
   how: "Cómo funciona",
   regret: "Botón de arrepentimiento",
-  feedback: "Reportar un problema o sugerencia",
+  feedback: "Ayuda",
 };
 
 const routes = {

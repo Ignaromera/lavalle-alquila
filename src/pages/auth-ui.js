@@ -33,14 +33,10 @@ export const REGRET_HREF = "#/arrepentimiento";
 export function legalLinksHtml(_email = "", fromPath = currentPath()) {
   const base = import.meta.env?.BASE_URL || "./";
   return `<nav class="legal" aria-label="Información legal">
-    <a href="#/como-funciona" data-testid="footer-como-funciona">Cómo funciona</a>
-    <a href="#/planes" data-testid="footer-planes">Planes</a>
-    <a href="${base}terminos.html" data-testid="footer-terminos">Términos y condiciones</a>
-    <a href="${base}privacidad.html" data-testid="footer-privacidad">Política de privacidad</a>
+    <a href="${feedbackHref(fromPath)}" data-testid="footer-ayuda">Ayuda</a>
+    <a href="${base}legales.html" data-testid="footer-legales">Legales</a>
     <a href="${REGRET_HREF}" data-regret data-testid="boton-arrepentimiento">Botón de arrepentimiento</a>
-  </nav>
-  <p class="legal-support">Soporte: <a href="mailto:${SUPPORT_MAIL}" data-testid="footer-soporte">${SUPPORT_MAIL}</a></p>
-  <p class="legal-support"><a href="${feedbackHref(fromPath)}" data-testid="footer-feedback">Reportar un problema o sugerencia</a></p>`;
+  </nav>`;
 }
 
 function currentPath() {
@@ -88,9 +84,9 @@ export function authBoxHtml(options = {}) {
   const email = options.email || "";
   const tabMode = mode === "signup" ? "signup" : "login";
   const showTabs = mode === "login" || mode === "signup" || mode === "forgot";
+  const heading = options.heading !== false;
   return `<div class="auth-box" data-auth-box data-mode="${esc(mode)}">
-    <h2>Entrá o creá tu cuenta</h2>
-    <p class="auth-first" data-testid="auth-first">¿Primera vez? Es gratis: creá tu cuenta con tu mail y una contraseña, o entrá con Google. Te mandamos un mail para confirmar. Tu mail no se muestra en el sitio.</p>
+    ${heading ? "<h2>Entrá o creá tu cuenta</h2>" : ""}
     <button type="button" class="btn btn-google" data-google data-testid="google-login"${isDemo() ? " disabled" : ""}>Continuar con Google</button>
     ${isDemo() ? `<p class="fine">Entrar con Google se habilita cuando conectás Supabase. Mientras tanto usá una cuenta de ejemplo.</p>` : ""}
     <p class="or">o con tu email</p>
@@ -116,10 +112,10 @@ export function authBoxHtml(options = {}) {
       <div class="sheet-actions">
         <button class="btn btn-primary btn-block" type="submit">Creá tu cuenta</button>
       </div>
-      <p class="fine">Al crearla te mandamos un mail para confirmarla. Hasta que no lo confirmes, no vas a poder entrar.</p>
+      <p class="fine" data-testid="auth-signup-hint">Te mandamos un mail para confirmar la cuenta.</p>
     </form>
     <form data-auth-panel="forgot" data-testid="auth-forgot" novalidate ${mode === "forgot" ? "" : "hidden"}>
-      <p>Poné tu mail y te mandamos un link para crear o cambiar la contraseña. Sirve también si tu cuenta todavía no tiene.</p>
+      <p>Te mandamos un link para crear o cambiar la contraseña.</p>
       ${emailField(email)}
       <div class="sheet-actions">
         <button class="btn btn-primary btn-block" type="submit">Mandame el link</button>
@@ -128,7 +124,7 @@ export function authBoxHtml(options = {}) {
     </form>
     <div data-auth-panel="check-email" data-testid="auth-check-email" ${mode === "check-email" ? "" : "hidden"}>
       <p class="auth-notice">Te mandamos un mail a <strong data-auth-email>${esc(email)}</strong> para confirmar tu cuenta (revisá también Promociones/Spam).</p>
-      <p>En el mail hay un botón «Confirmar mi cuenta». Tocálo y volvés acá con la sesión iniciada, para completar tu nombre.</p>
+      <p>Tocá el botón «Confirmar mi cuenta» del mail y volvés acá con la sesión iniciada.</p>
       <div class="sheet-actions">
         <button type="button" class="btn btn-primary btn-block" data-auth-resend>Reenviar el mail</button>
       </div>

@@ -43,9 +43,9 @@ export async function renderRegret(view, route, session) {
     </section>
     <div data-regret-slot>${regretFormHtml(sessionEmail(session))}</div>
     <aside class="plan-foot">
-      <p>No hace falta tener la cuenta abierta. Te mandamos el código de trámite al instante, por pantalla y por mail.</p>
+      <p>No hace falta tener la cuenta abierta.</p>
       <p>Si preferís cancelar la renovación automática sin pedir reintegro, lo hacés desde <a href="#/suscripcion">Mi suscripción</a>.</p>
-      <p class="fine">Derecho previsto en el artículo 34 de la Ley 24.240 y el artículo 1110 del Código Civil y Comercial. Botón según la Resolución 424/2020 de la Secretaría de Comercio Interior. Más detalle en los <a href="${import.meta.env?.BASE_URL || "./"}terminos.html#arrepentimiento">Términos y condiciones</a>.</p>
+      <p class="fine">Derecho previsto en el artículo 34 de la Ley 24.240 y el artículo 1110 del Código Civil y Comercial. Botón según la Resolución 424/2020 de la Secretaría de Comercio Interior. Más detalle en los <a href="${import.meta.env?.BASE_URL || "./"}legales.html#arrepentimiento">Términos y condiciones</a>.</p>
     </aside>`;
   bindRegretForm(view);
   void route;

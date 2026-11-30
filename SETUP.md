@@ -51,8 +51,9 @@ La página tiene **Continuar con Google**, **Entrar** y **Creá tu cuenta**. El 
 1. **Authentication** → **Providers** → **Email**: prendido. **Confirm email** tiene que estar **activado**.
 2. **Authentication** → **Providers** → **Google**: prendido, con el Client ID y el Client Secret de Google Cloud.
 3. En Google Cloud, la pantalla de consentimiento tiene que apuntar a:
-   - `https://lavallealquila.com.ar/privacidad.html`
-   - `https://lavallealquila.com.ar/terminos.html`
+   - `https://lavallealquila.com.ar/legales.html`
+   - `https://lavallealquila.com.ar/privacidad.html` (redirige a Legales)
+   - `https://lavallealquila.com.ar/terminos.html` (redirige a Legales)
 4. En el cliente OAuth de Google, el redirect autorizado de Supabase es el que muestra el panel (algo como `https://TU_PROYECTO.supabase.co/auth/v1/callback`).
 5. **Authentication** → **URL configuration**:
    - **Site URL**: `https://lavallealquila.com.ar/`

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Window } from "happy-dom";
 import { feedbackHref, feedbackWaitMs, markFeedbackSent, normalizeFeedback } from "../src/feedback.js";
-import { bindFeedbackForm, feedbackFormHtml } from "../src/pages/feedback.js";
+import { bindFeedbackForm, feedbackFormHtml, renderFeedback } from "../src/pages/feedback.js";
 import { legalLinksHtml } from "../src/pages/auth-ui.js";
 import { parseRoute } from "../src/router.js";
 
@@ -40,14 +40,18 @@ test("el formulario aclara cómo mandar una captura, sin aceptar archivos", () =
   win.happyDOM.close();
 });
 
-test("el pie tiene el enlace discreto y recuerda la pantalla", () => {
+test("el pie tiene Ayuda y recuerda la pantalla; #/sugerencias sigue abriendo el formulario", () => {
   const win = new Window({ url: "https://lavallealquila.com.ar/#/mapa" });
   globalThis.location = win.location;
   win.document.body.innerHTML = legalLinksHtml("", "/mapa");
-  const link = win.document.querySelector("[data-testid=footer-feedback]");
-  assert.equal(link.textContent, "Reportar un problema o sugerencia");
-  assert.equal(link.getAttribute("href"), "#/sugerencias?desde=%2Fmapa");
-  assert.equal(feedbackHref("/como-funciona"), "#/sugerencias?desde=%2Fcomo-funciona");
+  const link = win.document.querySelector("[data-testid=footer-ayuda]");
+  assert.equal(link.textContent, "Ayuda");
+  assert.equal(link.getAttribute("href"), "#/ayuda?desde=%2Fmapa");
+  assert.equal(feedbackHref("/como-funciona"), "#/ayuda?desde=%2Fcomo-funciona");
+  assert.equal(feedbackHref("/ayuda"), "#/ayuda");
+  assert.equal(feedbackHref("/sugerencias"), "#/ayuda");
+  globalThis.location = { hash: "#/ayuda" };
+  assert.equal(parseRoute().name, "feedback");
   globalThis.location = { hash: "#/sugerencias" };
   assert.equal(parseRoute().name, "feedback");
   delete globalThis.location;
@@ -91,5 +95,21 @@ test("el honeypot no manda nada y igual muestra las gracias", async () => {
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(sent.length, 0);
   assert.ok(win.document.querySelector("[data-testid=feedback-done]"));
+  win.happyDOM.close();
+});
+
+test("Ayuda muestra el mail de soporte, el formulario y un link destacado a Cómo funciona", async () => {
+  const win = new Window({ url: "https://lavallealquila.com.ar/#/ayuda" });
+  globalThis.document = win.document;
+  const view = win.document.createElement("div");
+  win.document.body.append(view);
+  await renderFeedback(view, { parts: ["ayuda"], params: new URLSearchParams() }, null);
+  assert.equal(view.querySelector("h1").textContent, "Ayuda");
+  assert.match(view.textContent, /lavallealquila@gmail\.com/);
+  const how = view.querySelector("[data-testid=ayuda-como-funciona]");
+  assert.ok(how, "tiene que haber un link destacado a Cómo funciona");
+  assert.equal(how.getAttribute("href"), "#/como-funciona");
+  assert.ok(view.querySelector("[data-testid=feedback-form]"));
+  assert.ok(view.querySelector("[data-testid=feedback-capture-hint]"));
   win.happyDOM.close();
 });

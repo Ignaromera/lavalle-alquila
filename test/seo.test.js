@@ -30,6 +30,7 @@ test("robots.txt y sitemap.xml apuntan al sitio", () => {
   assert.match(robots, /Sitemap: https:\/\/lavallealquila\.com\.ar\/sitemap\.xml/);
   const sitemap = readFileSync(path.join(root, "public/sitemap.xml"), "utf8");
   assert.match(sitemap, /<loc>https:\/\/lavallealquila\.com\.ar\/<\/loc>/);
+  assert.match(sitemap, /legales\.html/);
   assert.match(sitemap, /terminos\.html/);
   assert.match(sitemap, /privacidad\.html/);
 });

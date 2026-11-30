@@ -63,16 +63,18 @@ test("las plantillas de confirmación y de contraseña usan token_hash y el bot�
   assert.match(reset, /#\/cuenta/);
 });
 
-test("la pantalla de ingreso muestra Entrar, Creá tu cuenta y el destacado de primera vez", async () => {
+test("la pantalla de ingreso muestra un título corto, Entrar, Creá tu cuenta y que el mail no se muestra", async () => {
   const win = installDom();
   const { renderAccount } = await import("../src/pages/account.js");
   const view = document.createElement("div");
   document.body.append(view);
   await renderAccount(view, { parts: ["cuenta"], params: new URLSearchParams(), name: "account" }, null);
-  assert.match(view.textContent, /Entrá o creá tu cuenta/);
-  assert.match(view.querySelector("[data-testid=auth-first]").textContent, /Primera vez/);
-  assert.match(view.querySelector("[data-testid=auth-first]").textContent, /contraseña/);
-  assert.match(view.textContent, /Tu mail no se muestra en el sitio/);
+  assert.equal(view.querySelector("h1").textContent, "Tu cuenta");
+  assert.match(view.querySelector(".lede").textContent, /Es gratis\. Tu mail no se muestra en el sitio\./);
+  assert.equal(view.querySelector(".auth-box h2"), null);
+  assert.equal(view.querySelector("[data-testid=auth-first]"), null);
+  assert.equal(view.textContent.includes("Después te pedimos tu nombre"), false);
+  assert.equal(view.textContent.includes("El WhatsApp lo vas a completar"), false);
   assert.equal(view.querySelector("[data-testid=auth-tab-signup]").textContent, "Creá tu cuenta");
   assert.equal(view.querySelector("[data-testid=google-login]").textContent, "Continuar con Google");
   assert.match(view.textContent, /Olvidé mi contraseña/);
@@ -84,6 +86,7 @@ test("la pantalla de ingreso muestra Entrar, Creá tu cuenta y el destacado de p
   assert.equal(view.querySelector("[data-auth-panel=login]").hidden, true);
   assert.ok(view.querySelector("[data-auth-panel=signup] input[name=repeat]"));
   assert.equal(view.querySelector("[data-auth-panel=signup] button[type=submit]").textContent, "Creá tu cuenta");
+  assert.match(view.querySelector("[data-testid=auth-signup-hint]").textContent, /Te mandamos un mail para confirmar la cuenta/);
   view.querySelector("[data-testid=auth-forgot-link]").click();
   assert.equal(view.querySelector("[data-auth-panel=forgot]").hidden, false);
   assert.match(view.querySelector("[data-auth-panel=forgot]").textContent, /crear o cambiar la contraseña/);

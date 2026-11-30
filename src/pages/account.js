@@ -49,9 +49,9 @@ export async function renderAccount(view, route, session) {
     view.innerHTML = `
       <section class="page-head">
         <h1 tabindex="-1">Tu cuenta</h1>
-        <p class="lede">Creá tu cuenta con tu mail y una contraseña, o entrá con Google, para publicar, renovar o ver los pedidos del turnero. Después te pedimos tu nombre. El WhatsApp lo vas a completar cuando quieras publicar. Tu mail no se muestra en el sitio.</p>
+        <p class="lede">Es gratis. Tu mail no se muestra en el sitio.</p>
       </section>
-      ${authBoxHtml()}
+      ${authBoxHtml({ heading: false })}
       ${demoLoginsHtml(DEMO_LOGIN)}
       ${isDemo() ? `<p><a href="#/admin">Ver moderación de ejemplo</a></p>` : ""}
       ${legalLinksHtml(sessionEmail(session))}`;
@@ -72,7 +72,6 @@ export async function renderAccount(view, route, session) {
     pro ? listSavedReplies().catch(() => []) : [],
   ]);
   const plan = planOf(session.profile);
-  const turnero = session.profile.booking_enabled || plan.turnero;
   const note = planNote(session.profile, activeCount(listings));
   const slots = featuredSlots(session.profile);
   const ctx = { slots, profile: session.profile, listings, replies };
@@ -88,12 +87,11 @@ export async function renderAccount(view, route, session) {
       </div>
     </section>
     ${isDemo() ? demoNoticeHtml() : ""}
-    <p class="plan-note" data-testid="plan-note">Plan <strong>${esc(plan.name)}</strong> · ${esc(note.text)} ${note.cta ? `${esc(note.cta)} ` : ""}${turnero ? "El turnero está habilitado en tus quinchos y salones. " : ""}<a href="#/${plan.id === "free" ? "planes" : "suscripcion"}">${plan.id === "free" ? "Ver planes" : "Mi suscripción"}</a></p>
+    <p class="plan-note" data-testid="plan-note">Plan <strong>${esc(plan.name)}</strong> · ${esc(note.text)} ${note.cta ? `${esc(note.cta)} ` : ""}<a href="#/${plan.id === "free" ? "planes" : "suscripcion"}">${plan.id === "free" ? "Ver planes" : "Mi suscripción"}</a></p>
     ${promoNoteHtml(grant)}
     ${showStats ? statsPanelHtml(listings, seeks, stats, recentDays(7)) : ""}
     ${plan.id === "pro" ? "" : plansCtaHtml(plan)}
     ${isPasswordRecovery() ? recoveryPasswordHtml() : ""}
-    ${!session.profile.whatsapp ? `<p class="note">El WhatsApp no es obligatorio en tu perfil. Si querés publicar un aviso o un pedido, te lo vamos a pedir en ese momento.</p>` : ""}
     <form class="stack profile-form" data-profile data-testid="profile-form">
       <label class="field">Nombre<input name="full_name" required autocomplete="name" value="${esc(session.profile.full_name)}" /></label>
       <label class="field">WhatsApp <span class="opt">(opcional)</span>
@@ -104,7 +102,7 @@ export async function renderAccount(view, route, session) {
     </form>
     ${isPasswordRecovery() ? "" : recoveryPasswordHtml()}
     <h2>Mis avisos</h2>
-    ${slots ? `<p class="fine" data-testid="featured-count">Destacados: ${featuredCount(listings)} de ${slots}. Un aviso destacado sale primero en las listas.</p>` : featureUpsellHtml()}
+    ${slots ? `<p class="fine" data-testid="featured-count">Destacados: ${featuredCount(listings)} de ${slots}.</p>` : featureUpsellHtml()}
     <div class="stack">
       ${listings.length ? listings.map((item) => ownerCard(item, ctx)).join("") : `<p class="empty">Todavía no publicaste. <a href="#/publicar">Publicá un aviso</a>.</p>`}
     </div>

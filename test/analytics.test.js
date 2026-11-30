@@ -21,7 +21,7 @@ function loc(href) {
 
 test("el ID de medición está en las páginas y no carga en demo ni en localhost", () => {
   assert.equal(MEASUREMENT_ID, "G-06KJNQ2H9Q");
-  for (const file of ["index.html", "public/terminos.html", "public/privacidad.html"]) {
+  for (const file of ["index.html", "public/legales.html"]) {
     const html = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
     assert.match(html, /G-06KJNQ2H9Q/);
     assert.match(html, /location\.hostname/);

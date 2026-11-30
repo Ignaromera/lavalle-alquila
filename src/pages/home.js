@@ -56,7 +56,6 @@ async function renderCatalog(view, route, config) {
     </div>` : `<div class="quick"><a href="#/">Volver a alquileres</a></div>`}
     ${listings.length ? `<aside class="seek-cta" data-testid="seek-cta">
       <h2>¿No encontrás lo que buscás?</h2>
-      <p>Contanos qué necesitás y que los dueños te escriban.</p>
       <p class="seek-cta-actions">
         <a class="btn btn-primary" href="#/busco/nuevo">Publicar lo que busco</a>
         <a class="seek-cta-link" href="#/busco">Ver búsquedas</a>

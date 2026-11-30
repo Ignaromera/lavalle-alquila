@@ -86,8 +86,8 @@ export function howHtml() {
     <section class="how-block how-about" id="quienes-somos" data-testid="how-about">
       <h2>Quiénes somos</h2>
       <p>Lavalle Alquila es un proyecto lavallino de Ignacio Romera, para que alquilar en Lavalle sea simple: que quien busca encuentre todo en un lugar y que quien alquila llegue a más gente sin intermediarios.</p>
-      <p>¿Tenés una idea o encontraste un error? <a href="#/sugerencias?desde=%2Fcomo-funciona" data-testid="how-feedback">Contanos acá</a> o escribinos a <a href="mailto:${CONTACT}">${CONTACT}</a>.</p>
-      <p class="fine"><a href="${base}terminos.html">Términos y condiciones</a> · <a href="${base}privacidad.html">Política de privacidad</a></p>
+      <p>¿Tenés una idea o encontraste un error? <a href="#/ayuda?desde=%2Fcomo-funciona" data-testid="how-feedback">Contanos acá</a> o escribinos a <a href="mailto:${CONTACT}">${CONTACT}</a>.</p>
+      <p class="fine"><a href="${base}legales.html#terminos">Términos y condiciones</a> · <a href="${base}legales.html#privacidad">Política de privacidad</a></p>
     </section>`;
 }
 
