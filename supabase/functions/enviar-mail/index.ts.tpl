@@ -22,7 +22,7 @@ const TEMPLATES: Record<string, { subject: string; html: string }> = {
     html: __HTML_PUBLISHED__,
   },
   subscription_started: {
-    subject: "Tu plan {{PLAN}} está activo",
+    subject: "Ya sos {{PLAN}} en Lavalle Alquila",
     html: __HTML_SUB_STARTED__,
   },
   payment_failed: {
@@ -93,12 +93,40 @@ function longDate(iso: unknown, minusDays = 0): string {
     .format(new Date(t - minusDays * 86400000));
 }
 
+// Lo que incluye cada plan pago (mismo contenido que src/plans.js y la página de Planes).
+const PLAN_BENEFITS: Record<string, string[]> = {
+  plus: ["Hasta 3 avisos activos", "Estadísticas de tus avisos"],
+  pro: [
+    "Avisos ilimitados",
+    "Hasta 2 avisos destacados",
+    "Turnero para quinchos y salones",
+    "Alertas por mail cuando alguien publica un «Busco» que coincide con lo que ofrecés",
+    "Cartel con QR para imprimir",
+    "Respuestas guardadas para WhatsApp",
+    "Estadísticas de tus avisos",
+  ],
+};
+export function benefitsHtml(plan: string): string {
+  const items = PLAN_BENEFITS[plan] ?? [];
+  if (!items.length) return "";
+  return '<ul style="margin:0 0 14px 0;padding:0 0 0 22px;font-family:\'Instrument Sans\',Arial,Helvetica,sans-serif;font-size:16px;line-height:25px;color:#323232;">'
+    + items.map((t) => `<li style="margin:0 0 4px 0;">${t}</li>`).join("") + "</ul>";
+}
 function subscriptionVars(kind: string, p: Record<string, unknown>): Record<string, string> {
   const plan = PLAN_NAMES[String(p.plan ?? "")] ?? "";
   let frase = "";
   if (kind === "subscription_started") {
-    const d = longDate(p.until, GRACE_DAYS);
-    frase = d ? `La próxima renovación es el ${d}.` : "";
+    // Próximo cobro: el que dice Mercado Pago (next) o, si no vino, el acceso menos los días de gracia.
+    const d = p.next ? longDate(p.next) : longDate(p.until, GRACE_DAYS);
+    const cada = p.interval === "year" ? "cada año" : "cada mes";
+    if (d) frase = `se renueva sola ${cada}. El próximo cobro es el ${d}.`;
+    else {
+      const since = new Date(String(p.since ?? ""));
+      const dm = Number.isFinite(since.getTime())
+        ? new Intl.DateTimeFormat("es-AR", { timeZone: "America/Argentina/Mendoza", day: "2-digit", month: "2-digit" }).format(since)
+        : "";
+      frase = dm ? `se renueva sola ${cada} desde el ${dm}.` : `se renueva sola ${cada}.`;
+    }
   } else if (kind === "payment_failed") {
     const d = longDate(p.until);
     frase = d ? `Mientras tanto, tu plan sigue activo hasta el ${d}.` : "";
@@ -111,6 +139,7 @@ function subscriptionVars(kind: string, p: Record<string, unknown>): Record<stri
     PERIODO: p.interval === "year" ? "por año" : "por mes",
     IMPORTE: ars(p.amount),
     FRASE: frase,
+    BENEFICIOS: kind === "subscription_started" ? benefitsHtml(String(p.plan ?? "")) : "",
     LINK: kind === "subscription_ended" ? `${SITE}/#/planes` : `${SITE}/#/suscripcion`,
   };
 }

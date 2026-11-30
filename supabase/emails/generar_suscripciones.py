@@ -10,10 +10,16 @@ P = ('<p style="margin:0 0 14px 0;font-family:\'Instrument Sans\',Arial,Helvetic
 
 MAILS = {
   "07-suscripcion-activa.html": dict(
-    title="¡Tu plan {{PLAN}} está activo!", pre="Ya tenés tu plan. Gracias por sumarte.",
-    eyebrow="Suscripción activa", h1="¡Tu plan {{PLAN}} está activo!",
-    body=["¡Hola, {{NOMBRE}}! Recibimos tu pago y ya tenés el plan <strong>{{PLAN}}</strong>: {{IMPORTE}} {{PERIODO}}.",
-          "Mercado Pago te cobra solo en cada renovación. {{FRASE}} Podés cancelar cuando quieras desde Mi suscripción."],
+    title="¡Ya sos {{PLAN}}!", pre="Recibimos tu pago. Acá tenés el detalle de tu suscripción.",
+    eyebrow="Suscripción confirmada", h1="¡Ya sos {{PLAN}}!",
+    body=["¡Hola, {{NOMBRE}}! Recibimos tu pago y tu suscripción ya está activa.",
+          "<strong>Plan:</strong> {{PLAN}} · {{IMPORTE}} {{PERIODO}}, con Mercado Pago.<br><strong>Renovación:</strong> {{FRASE}}",
+          "Tu plan incluye:",
+          "{{BENEFICIOS}}",
+          "<strong>¿Querés darte de baja?</strong> Tenés dos opciones:",
+          "<strong>Botón de arrepentimiento:</strong> dentro de los 10 días desde que te suscribiste. Cancelamos la suscripción y te devolvemos todo lo que pagaste.<br><strong>Cancelar suscripción:</strong> en cualquier momento, desde «Mi suscripción». No te cobramos más y el plan sigue hasta el fin del período pagado.",
+          '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 14px 0;"><tr><td align="center" bgcolor="#FC6F20" style="border-radius:999px;"><a href="https://lavallealquila.com.ar/#/arrepentimiento" target="_blank" style="display:block;padding:12px 18px;font-family:\'Instrument Sans\',Arial,Helvetica,sans-serif;font-size:15px;line-height:20px;font-weight:700;color:#323232;text-decoration:none;border-radius:999px;">Botón de arrepentimiento</a></td><td width="10" style="font-size:0;line-height:0;">&nbsp;</td><td align="center" bgcolor="#FC6F20" style="border-radius:999px;"><a href="https://lavallealquila.com.ar/#/suscripcion" target="_blank" style="display:block;padding:12px 18px;font-family:\'Instrument Sans\',Arial,Helvetica,sans-serif;font-size:15px;line-height:20px;font-weight:700;color:#323232;text-decoration:none;border-radius:999px;">Cancelar suscripción</a></td></tr></table>',
+          "¿Dudas? Escribinos a <a href=\"mailto:lavallealquila@gmail.com\" style=\"color:#C34B0B;\">lavallealquila@gmail.com</a>."],
     button="Ver mi suscripción",
     note="Tus datos de tarjeta los guarda Mercado Pago. Lavalle Alquila nunca los ve."),
   "08-pago-fallido.html": dict(
@@ -50,7 +56,7 @@ for name, m in MAILS.items():
     h = swap(h, ">Aviso publicado</div>", ">%s</div>" % m["eyebrow"])
     h = swap(h, ">¡Tu aviso ya está online!</h1>", ">%s</h1>" % m["h1"])
     body_re = re.compile(r'(<td style="padding:24px 32px 0 32px;" align="left">).*?(</td>)', re.S)
-    h, n = body_re.subn(lambda mo: mo.group(1) + "".join(P % t for t in m["body"]) + mo.group(2), h, count=1)
+    h, n = body_re.subn(lambda mo: mo.group(1) + "".join(t if t.startswith(("{{", "<table")) else P % t for t in m["body"]) + mo.group(2), h, count=1)
     assert n == 1
     h = swap(h, ">Ver mi aviso</a>", ">%s</a>" % m["button"])
     h = h.replace("{{LINK_AVISO}}", "{{LINK}}")

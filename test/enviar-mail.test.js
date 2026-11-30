@@ -45,11 +45,18 @@ test("mails de suscripción: los 4 salen por Resend, con nombre, plan y sin vari
 
   let { res, sent } = await send(handler, { type: "subscription_started", plan: "pro", interval: "year", amount: 100000, until: "2027-12-04T12:00:00.000Z" });
   assert.equal(res.status, 200);
-  assert.equal(sent[0].body.subject, "Tu plan Pro está activo");
+  assert.equal(sent[0].body.subject, "Ya sos Pro en Lavalle Alquila");
   assert.deepEqual(sent[0].body.to, ["ana@example.com"]);
   assert.match(sent[0].body.html, /¡Hola, Ana!/);
   assert.match(sent[0].body.html, /\$100\.000 por año/);
-  assert.match(sent[0].body.html, /La próxima renovación es el 1 de diciembre de 2027\./);
+  assert.match(sent[0].body.html, /El próximo cobro es el 1 de diciembre de 2027\./);
+  for (const item of ["Avisos ilimitados", "Hasta 2 avisos destacados", "Turnero para quinchos y salones", "«Busco»", "Cartel con QR", "Respuestas guardadas"]) {
+    assert.ok(sent[0].body.html.includes(item), item);
+  }
+  assert.match(sent[0].body.html, /Cancelar suscripción/);
+  assert.match(sent[0].body.html, /dentro de los 10 días/);
+  assert.match(sent[0].body.html, /#\/arrepentimiento/);
+  assert.match(sent[0].body.html, /mailto:lavallealquila@gmail\.com/);
   assert.match(sent[0].body.html, /https:\/\/lavallealquila\.com\.ar\/#\/suscripcion/);
   assert.equal(/\{\{/.test(sent[0].body.html), false);
 
@@ -76,7 +83,15 @@ test("mails de suscripción: sin fecha, la frase queda vacía y el mail no se ro
   let { res, sent } = await send(handler, { type: "subscription_started", plan: "plus", interval: "month", amount: 6900 });
   assert.equal(res.status, 200);
   assert.match(sent[0].body.html, /\$6\.900 por mes/);
-  assert.equal(/próxima renovación/.test(sent[0].body.html), false);
+  assert.equal(/próximo cobro es/.test(sent[0].body.html), false);
+  assert.match(sent[0].body.html, /Hasta 3 avisos activos/);
+  assert.equal(/Avisos ilimitados/.test(sent[0].body.html), false);
+  ({ res, sent } = await send(handler, { type: "subscription_started", plan: "plus", interval: "month", amount: 6900, next: "2026-12-30T13:55:36.000Z", until: "2027-01-02T13:55:36.000Z" }));
+  assert.match(sent[0].body.html, /El próximo cobro es el 30 de diciembre de 2026\./);
+  ({ res, sent } = await send(handler, { type: "subscription_started", plan: "plus", interval: "month", amount: 6900, since: "2026-11-30T13:55:38.000Z" }));
+  assert.match(sent[0].body.html, /se renueva sola cada mes desde el 30\/11\./);
+  assert.match(sent[0].body.html, /href="https:\/\/lavallealquila\.com\.ar\/#\/arrepentimiento"[^>]*>Botón de arrepentimiento<\/a>/);
+  assert.match(sent[0].body.html, /href="https:\/\/lavallealquila\.com\.ar\/#\/suscripcion"[^>]*>Cancelar suscripción<\/a>/);
   ({ res, sent } = await send(handler, { type: "welcome" }));
   assert.equal(res.status, 200);
   assert.equal(sent[0].body.subject, "Te damos la bienvenida a Lavalle Alquila");
