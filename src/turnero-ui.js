@@ -1,4 +1,5 @@
 import { esc, formatArs, formatDay, hoursLabel, isoDay } from "./format.js";
+import { bindWhatsappFields } from "./whatsapp-field.js";
 
 const state = { id: "", cursor: new Date(), selected: "", asking: "" };
 
@@ -117,7 +118,7 @@ export function turneroHtml({ listing, slots, mode }) {
 function bookingForm(slotId, capacity) {
   return `<form class="book-form" data-book="${esc(slotId)}">
     <label class="field">Tu nombre<input name="name" required maxlength="80" autocomplete="name" /></label>
-    <label class="field">WhatsApp<input name="whatsapp" required inputmode="tel" placeholder="2615551234" autocomplete="tel" /></label>
+    <label class="field">WhatsApp<input name="whatsapp" required inputmode="tel" placeholder="2615551234" autocomplete="tel" data-testid="booking-whatsapp" /><span class="fine wa-hint" data-wa-hint data-testid="booking-whatsapp-hint">Así el dueño te confirma por WhatsApp.</span></label>
     <label class="field">Cuántas personas<input name="guests" type="number" min="1" max="${esc(capacity)}" required inputmode="numeric" /></label>
     <label class="field">Nota<input name="note" maxlength="400" placeholder="Cumpleaños, hora de llegada…" /></label>
     <button class="btn btn-primary" type="submit">Enviar pedido de reserva</button>
@@ -138,6 +139,7 @@ export function bindTurnero(root, handlers) {
   root.querySelectorAll("[data-ask]").forEach((button) => {
     button.addEventListener("click", () => handlers.ask(button.dataset.ask));
   });
+  bindWhatsappFields(root);
   root.querySelectorAll("[data-book]").forEach((form) => {
     form.addEventListener("submit", (event) => {
       event.preventDefault();

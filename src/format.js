@@ -73,16 +73,72 @@ export function parseMoney(raw) {
   return Number(digits);
 }
 
+export const WHATSAPP_ERROR = "Revisá el WhatsApp. Ejemplo: 261 555-1234 o 0261 15 555-1234";
+
+/** Característica de 3 dígitos (el resto de las que empiezan con 2 o 3 son de 4). */
+const AREA_3 = new Set([
+  "220", "221", "223", "225", "229", "230", "236", "237", "249",
+  "260", "261", "263", "264", "266", "280", "291", "294", "297", "298", "299",
+  "336", "341", "342", "343", "345", "348", "351", "353", "358", "362", "364",
+  "370", "376", "379", "380", "381", "383", "385", "387", "388",
+]);
+
+function stripTrunkZero(digits) {
+  return digits.startsWith("0") ? digits.slice(1) : digits;
+}
+
+/** Saca el 15 después de una característica de 3, 2 o 4 dígitos. */
+function stripMobile15(digits) {
+  if (digits.length !== 12) return null;
+  for (const areaLen of [3, 2, 4]) {
+    if (digits.slice(areaLen, areaLen + 2) === "15") {
+      const national = digits.slice(0, areaLen) + digits.slice(areaLen + 2);
+      if (national.length === 10) return national;
+    }
+  }
+  return null;
+}
+
+/** 10 dígitos nacionales (característica + número, sin 0 ni 15). */
+function national10(rest) {
+  const digits = stripTrunkZero(rest);
+  if (digits.length === 10) return digits;
+  return stripMobile15(digits);
+}
+
+function brokenArgentina15(digits) {
+  if (digits.startsWith("54") || (digits.length !== 11 && digits.length !== 13 && digits.length !== 14)) return false;
+  for (const areaLen of [3, 2, 4]) {
+    if (digits.length > areaLen + 2 && digits.slice(areaLen, areaLen + 2) === "15") {
+      const needed = 10 - areaLen;
+      if (digits.slice(areaLen + 2).length !== needed) return true;
+    }
+  }
+  return false;
+}
+
 export function normalizeWhatsapp(raw) {
   let digits = String(raw ?? "").replace(/\D/g, "");
   if (digits.startsWith("00")) digits = digits.slice(2);
   if (digits.startsWith("0")) digits = digits.slice(1);
-  if (digits.length === 10) digits = `549${digits}`;
+
+  if (digits.startsWith("549") || digits.startsWith("54")) {
+    const rest = digits.startsWith("549") ? digits.slice(3) : digits.slice(2);
+    const national = national10(rest);
+    if (national) return `549${national}`;
+    return digits;
+  }
+
+  const national = national10(digits);
+  if (national) return `549${national}`;
   return digits;
 }
 
 export function isWhatsapp(digits) {
-  return /^[0-9]{10,15}$/.test(digits);
+  if (!/^[0-9]{10,15}$/.test(digits)) return false;
+  if (digits.startsWith("54")) return /^549[0-9]{10}$/.test(digits);
+  if (brokenArgentina15(digits)) return false;
+  return true;
 }
 
 /** Vacío es válido en el perfil; si hay número, tiene que estar bien. Tira Error si no. */
@@ -90,14 +146,40 @@ export function optionalWhatsapp(raw) {
   if (!String(raw ?? "").trim()) return "";
   const phone = normalizeWhatsapp(raw);
   if (!isWhatsapp(phone)) {
-    throw new Error("Revisá el WhatsApp: solo números, con código de país. Ejemplo: 2615551234");
+    throw new Error(WHATSAPP_ERROR);
   }
   return phone;
 }
 
+export function splitArea(national) {
+  const n = String(national || "");
+  if (n.startsWith("11")) return { area: "11", local: n.slice(2) };
+  if (AREA_3.has(n.slice(0, 3))) return { area: n.slice(0, 3), local: n.slice(3) };
+  return { area: n.slice(0, 4), local: n.slice(4) };
+}
+
+/** Cómo se muestra un número ya normalizado: +54 9 261 555-1234. */
+export function formatWhatsapp(raw) {
+  const phone = normalizeWhatsapp(raw);
+  if (!isWhatsapp(phone)) return "";
+  if (phone.startsWith("549") && phone.length === 13) {
+    const { area, local } = splitArea(phone.slice(3));
+    const grouped = local.length === 8
+      ? `${local.slice(0, 4)}-${local.slice(4)}`
+      : local.length === 7
+        ? `${local.slice(0, 3)}-${local.slice(3)}`
+        : local.length === 6
+          ? `${local.slice(0, 2)}-${local.slice(2)}`
+          : local;
+    return `+54 9 ${area} ${grouped}`.trim();
+  }
+  return `+${phone}`;
+}
+
 export function waLink(phone, text) {
-  const n = String(phone || "").replace(/\D/g, "");
-  return `https://wa.me/${n}?text=${encodeURIComponent(text)}`;
+  const n = normalizeWhatsapp(phone);
+  const url = `https://wa.me/${n}`;
+  return text ? `${url}?text=${encodeURIComponent(text)}` : url;
 }
 
 export function mapsEmbedUrl(lat, lng) {

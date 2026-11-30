@@ -172,6 +172,11 @@ test("alerta de búsqueda (Pro): mail al dueño con el pedido y botón de WhatsA
   assert.match(html, /hasta \$250\.000/);
   assert.match(html, /Cumple de 15 &lt;b&gt;con DJ&lt;\/b&gt;/);
   assert.match(html, /https:\/\/wa\.me\/5492615550188\?text=Hola%20Juli%C3%A1n/);
+  ({ res, sent } = await send(handler, { type: "seek_alert", seek_id: seek, seek_type: "quincho", district: "Villa Tulumaya",
+    seeker_name: "Ana", seeker_whatsapp: "0261 15 555-1234" }));
+  assert.equal(res.status, 200);
+  assert.match(sent.at(-1).body.html, /https:\/\/wa\.me\/5492615551234\?text=/);
+
   assert.match(html, /Escribir por WhatsApp/);
   assert.match(html, new RegExp(`#/busco/${seek}`));
   assert.equal(/\{\{/.test(html), false);

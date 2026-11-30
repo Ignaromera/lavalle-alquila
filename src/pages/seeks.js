@@ -5,6 +5,7 @@ import { demoNoticeHtml } from "../demo-ui.js";
 import { authBoxHtml, bindAuth, demoLoginsHtml } from "./auth-ui.js";
 import { DEMO_LOGIN } from "../api.js";
 import { esc, formatArs, formatWhen, isoDay, parseMoney, seekWaText, typeLabel, typesWithArticle, waLink } from "../format.js";
+import { bindWhatsappFields } from "../whatsapp-field.js";
 import { DISTRICTS, DISTRICT_NAMES } from "../geo.js";
 import {
   SEEK_TYPES, STAY_KINDS, URGENCIES,
@@ -137,7 +138,7 @@ export async function renderSeekNew(view, route, session) {
     ${!session ? demoLoginsHtml(DEMO_LOGIN) : ""}
     <form class="stack" data-testid="seek-form">
       ${ready ? "" : `<label class="field">Tu nombre<input name="full_name" required value="${esc(session?.profile.full_name || "")}" /></label>
-        <label class="field">WhatsApp<input name="whatsapp" required inputmode="tel" placeholder="2615551234" value="${esc(session?.profile.whatsapp || "")}" /></label>`}
+        <label class="field">WhatsApp<input name="whatsapp" required inputmode="tel" placeholder="2615551234" value="${esc(session?.profile.whatsapp || "")}" data-testid="seek-whatsapp" /><span class="fine wa-hint" data-wa-hint data-testid="seek-whatsapp-hint">Lo usamos para que te escriban los que tienen algo para ofrecerte.</span></label>`}
       <fieldset class="checks tight cols" data-testid="seek-types">
         <legend>Qué tipo de lugar buscás</legend>
         ${SEEK_TYPES.map((type) => `<label class="checkline"><input type="checkbox" name="types" value="${type.id}" ${defaults.types.includes(type.id) ? "checked" : ""} data-testid="seek-type-${type.id}" />${esc(type.label)}</label>`).join("")}
@@ -215,6 +216,7 @@ export async function renderSeekNew(view, route, session) {
   syncForm({ autoStay: true });
   if (defaults.budget) form.elements.budget.value = defaults.budget;
   bindAuth(view, () => render());
+  bindWhatsappFields(view);
   view.querySelectorAll("[data-demo]").forEach((button) => {
     button.addEventListener("click", async () => {
       const { signInDemo } = await import("../api.js");

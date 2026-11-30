@@ -298,6 +298,11 @@ test("en Yo el WhatsApp del perfil no es obligatorio y avisa que hace falta para
   assert.ok(input);
   assert.equal(input.required, false);
   assert.equal(input.hasAttribute("required"), false);
-  assert.match(view.querySelector("[data-testid=profile-whatsapp-hint]").textContent, /Lo vas a necesitar para publicar/);
+  const hint = view.querySelector("[data-testid=profile-whatsapp-hint]");
+  assert.match(hint.textContent, /Se va a guardar como \+54 9 261/);
+  assert.ok(hint.querySelector("a[href^='https://wa.me/']"));
+  input.value = "";
+  input.dispatchEvent(new win.Event("input", { bubbles: true }));
+  assert.match(hint.textContent, /Lo vas a necesitar para publicar/);
   win.happyDOM.close();
 });

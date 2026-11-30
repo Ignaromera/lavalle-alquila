@@ -180,12 +180,35 @@ const TIPOS: Record<string, [string, string]> = {
   local: ["Local", "un local"], terreno: ["Terreno", "un terreno"], quincho: ["Quincho", "un quincho"], salon: ["Salón", "un salón"],
 };
 
+// Misma regla que src/format.js (normalizeWhatsapp + isWhatsapp).
 function waNumber(raw: unknown): string {
   let d = String(raw ?? "").replace(/\D/g, "");
   if (d.startsWith("00")) d = d.slice(2);
   if (d.startsWith("0")) d = d.slice(1);
-  if (d.length === 10) d = `549${d}`;
-  return /^[0-9]{10,15}$/.test(d) ? d : "";
+  const national10 = (rest: string): string | null => {
+    let n = rest.startsWith("0") ? rest.slice(1) : rest;
+    if (n.length === 10) return n;
+    if (n.length === 12) {
+      for (const areaLen of [3, 2, 4]) {
+        if (n.slice(areaLen, areaLen + 2) === "15") {
+          const out = n.slice(0, areaLen) + n.slice(areaLen + 2);
+          if (out.length === 10) return out;
+        }
+      }
+    }
+    return null;
+  };
+  if (d.startsWith("549") || d.startsWith("54")) {
+    const rest = d.startsWith("549") ? d.slice(3) : d.slice(2);
+    const national = national10(rest);
+    if (national) d = `549${national}`;
+  } else {
+    const national = national10(d);
+    if (national) d = `549${national}`;
+  }
+  if (/^549[0-9]{10}$/.test(d)) return d;
+  if (/^[0-9]{10,15}$/.test(d) && !d.startsWith("54")) return d;
+  return "";
 }
 
 // Variables del mail de alerta de búsqueda (todo escapado; los links se arman acá).

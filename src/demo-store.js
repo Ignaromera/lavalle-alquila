@@ -4,7 +4,7 @@ import { normalizeFeedback } from "./feedback.js";
 import { redeemInMemory } from "./promo.js";
 import { assertReportReason, canReportAgain, clipReportDetails } from "./reports.js";
 import { normalizeSeek, validateSeekFields } from "./seek-fields.js";
-import { addDays, clock, hoursLabel, isoDay, normalizeWhatsapp, optionalWhatsapp, plusDaysISO } from "./format.js";
+import { addDays, clock, hoursLabel, isoDay, isWhatsapp, normalizeWhatsapp, optionalWhatsapp, plusDaysISO, WHATSAPP_ERROR } from "./format.js";
 import { ALL_TYPES, AMENITY_IDS, DISTRICT_NAMES, isNightly, isVenue, needsCapacity, pointInLavalle } from "./geo.js";
 import { MAX_SAVED_REPLIES, PLANS, UNLIMITED, featuredCount, hasFeature, pickSubscription, planId } from "./plans.js";
 import { averageRating, shortName, validateReply, validateReview } from "./reviews.js";
@@ -709,8 +709,8 @@ function assertProfileReady(person) {
 
 export function addProfile(store, fields) {
   const whatsapp = normalizeWhatsapp(fields.whatsapp);
-  if (!/^[0-9]{10,15}$/.test(whatsapp)) {
-    throw new Error("Revisá el WhatsApp: solo números, con código de país. Ejemplo: 2615551234");
+  if (!isWhatsapp(whatsapp)) {
+    throw new Error(WHATSAPP_ERROR);
   }
   const fullName = String(fields.full_name || "").trim();
   if (fullName.length < 2) throw new Error("Escribí tu nombre");
@@ -1133,7 +1133,7 @@ export function requestBooking(store, input) {
   const name = String(input.name || "").trim();
   if (name.length < 2) throw new Error("Escribí tu nombre");
   const whatsapp = normalizeWhatsapp(input.whatsapp);
-  if (!/^[0-9]{10,15}$/.test(whatsapp)) throw new Error("Revisá el WhatsApp: solo números, con código de país");
+  if (!isWhatsapp(whatsapp)) throw new Error(WHATSAPP_ERROR);
   const guests = Number(input.guests);
   if (!Number.isInteger(guests) || guests < 1 || guests > listing.capacity) {
     throw new Error("La cantidad de personas no entra en la capacidad del lugar");

@@ -27,6 +27,7 @@ import { demoNoticeHtml } from "../demo-ui.js";
 import { authBoxHtml, bindAuth, bindPasswordForm, demoLoginsHtml, legalLinksHtml, recoveryPasswordHtml, sessionEmail } from "./auth-ui.js";
 import { bindSeekActions, seekOwnerCard } from "./seeks.js";
 import { confirmWaText, esc, formatDay, formatWhen, givenName, priceLabel, shiftLabel, typeLabel, waLink } from "../format.js";
+import { bindWhatsappFields } from "../whatsapp-field.js";
 import { isVenue } from "../geo.js";
 import { bindTurnero, calFor, turneroHtml } from "../turnero-ui.js";
 import { activeCount, canFeature, featuredCount, featuredSlots, hasFeature, longDate, planNote, planOf } from "../plans.js";
@@ -97,8 +98,8 @@ export async function renderAccount(view, route, session) {
       <label class="field">Nombre<input name="full_name" required autocomplete="name" value="${esc(session.profile.full_name)}" /></label>
       <label class="field">WhatsApp <span class="opt">(opcional)</span>
         <input name="whatsapp" inputmode="tel" autocomplete="tel" value="${esc(session.profile.whatsapp)}" data-testid="profile-whatsapp" />
+        <span class="fine wa-hint" data-wa-hint data-testid="profile-whatsapp-hint">Lo vas a necesitar para publicar.</span>
       </label>
-      <p class="fine" data-testid="profile-whatsapp-hint">Lo vas a necesitar para publicar.</p>
       <button class="btn btn-ghost" type="submit">Guardar perfil</button>
     </form>
     ${isPasswordRecovery() ? "" : recoveryPasswordHtml()}
@@ -122,6 +123,7 @@ export async function renderAccount(view, route, session) {
     ${legalLinksHtml(sessionEmail(session))}`;
 
   bindPasswordForm(view, () => render());
+  bindWhatsappFields(view);
   view.querySelector("[data-profile]").addEventListener("submit", async (event) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);

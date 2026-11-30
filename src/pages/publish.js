@@ -13,6 +13,7 @@ import { demoNoticeHtml } from "../demo-ui.js";
 import { authBoxHtml, bindAuth, demoLoginsHtml } from "./auth-ui.js";
 import { DEMO_LOGIN } from "../api.js";
 import { esc, parseMoney } from "../format.js";
+import { bindWhatsappFields } from "../whatsapp-field.js";
 import { AMENITIES, HOUSING_TYPES, VENUE_TYPES, isNightly, isVenue, needsCapacity, pointInLavalle } from "../geo.js";
 import { mountMap } from "../map.js";
 import { photoUrl } from "../api.js";
@@ -65,9 +66,9 @@ export async function renderPublish(view, route, session, hooks = {}) {
           <input name="full_name" required maxlength="80" autocomplete="name" value="${esc(session?.profile.full_name || "")}" placeholder="Cómo te ven los vecinos" />
         </label>
         <label class="field">WhatsApp
-          <input name="whatsapp" required inputmode="tel" autocomplete="tel" placeholder="2615551234" value="${esc(session?.profile.whatsapp || "")}" />
-        </label>
-        <p class="fine">Lo usamos para el botón de consulta. Podés escribirlo con o sin el 54.</p>`}
+          <input name="whatsapp" required inputmode="tel" autocomplete="tel" placeholder="2615551234" value="${esc(session?.profile.whatsapp || "")}" data-testid="publish-whatsapp" />
+          <span class="fine wa-hint" data-wa-hint data-testid="publish-whatsapp-hint">Lo usamos para el botón de consulta. Podés escribirlo con o sin el 15 o el 54.</span>
+        </label>`}
       <div class="segment" role="tablist">
         <button type="button" class="seg${kind === "housing" ? " is-on" : ""}" data-kind="housing">Para vivir o trabajar</button>
         <button type="button" class="seg${kind === "venue" ? " is-on" : ""}" data-kind="venue">Quincho o salón</button>
@@ -346,6 +347,7 @@ export async function renderPublish(view, route, session, hooks = {}) {
   };
 
   bindAuth(view, () => render());
+  bindWhatsappFields(form);
   view.querySelectorAll("[data-demo]").forEach((button) => {
     button.addEventListener("click", async () => {
       const { signInDemo } = await import("../api.js");

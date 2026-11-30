@@ -326,6 +326,9 @@ button.tab { appearance: none; background: transparent; border: 0; width: 100%; 
 .field-error { margin: 8px 0 0; font-weight: 600; font-size: 13.5px; color: var(--brick); }
 .field input[aria-invalid="true"], .auth-box input[aria-invalid="true"] { border-color: var(--brick); }
 .field input[aria-invalid="true"]:focus, .auth-box input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px rgba(158,43,37,.18); }
+.wa-hint { margin-top: 6px; font-size: 13px; font-weight: 400; color: var(--muted); line-height: 1.35; }
+.wa-hint a { margin-left: .4em; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.wa-hint.is-bad { color: var(--brick); font-weight: 600; }
 .checks { display: grid; gap: 10px; margin: 20px 0 0; padding: 0; border: 0; }
 .checks legend { font-weight: 600; font-size: 14px; margin-bottom: 8px; padding: 0; }
 .checkline { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: var(--r-sm); background: var(--cream); font-weight: 600; font-size: 15.5px; cursor: pointer; }
