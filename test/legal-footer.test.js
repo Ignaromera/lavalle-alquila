@@ -65,7 +65,7 @@ test("privacidad: Ley 25.326, proveedores y la leyenda de la AAIP", () => {
   const html = readFileSync(new URL("../public/privacidad.html", import.meta.url), "utf8");
   for (const re of [/Ley 25\.326/, /CUIT 20-44438000-5/, /Barrio Epi Equen casa 8, Tulumaya, Lavalle, Mendoza/, /Supabase/, /Mercado Pago/, /nunca los ve ni los guarda/, /Google/, /Resend/,
     /La AGENCIA DE ACCESO A LA INFORMACIÓN PÚBLICA, en su carácter de Órgano de Control de la Ley N° 25\.326, tiene la atribución de atender las denuncias y reclamos/,
-    /artículo 14, inciso 3/, /borrar tu cuenta entera/]) {
+    /artículo 14, inciso 3/, /borrar tu cuenta entera/, /Google Analytics/, /cookies de medición/]) {
     assert.match(html, re);
   }
 });

@@ -36,11 +36,28 @@
         "description": "Alquileres entre vecinos de Lavalle, Mendoza. Publicá tu aviso gratis y consultá por WhatsApp."
       }
     </script>
+    <script>
+      (function () {
+        var id = "G-06KJNQ2H9Q";
+        var host = location.hostname;
+        if (host === "localhost" || host === "127.0.0.1" || host === "[::1]") return;
+        if (new URLSearchParams(location.search).has("demo")) return;
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        window.gtag = gtag;
+        gtag("js", new Date());
+        gtag("config", id, { send_page_view: false });
+        var s = document.createElement("script");
+        s.async = true;
+        s.src = "https://www.googletagmanager.com/gtag/js?id=" + id;
+        document.head.appendChild(s);
+      })();
+    </script>
   </head>
   <body>
     <div id="app"></div>
     <noscript>
-      <p>Lavalle Alquila necesita JavaScript para mostrar los avisos. Es una página liviana, sin rastreadores.</p>
+      <p>Lavalle Alquila necesita JavaScript para mostrar los avisos. Es una página liviana.</p>
     </noscript>
     <script type="module" src="/src/main.js"></script>
   </body>

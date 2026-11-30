@@ -34,6 +34,23 @@
       .box { padding: 12px 16px; border: 1px solid #ebdcc7; border-radius: 12px; background: #fff; }
       h3 { font-family: "Bricolage Grotesque", system-ui, sans-serif; font-size: 1.08rem; margin: 1.3rem 0 0.4rem; }
     </style>
+    <script>
+      (function () {
+        var id = "G-06KJNQ2H9Q";
+        var host = location.hostname;
+        if (host === "localhost" || host === "127.0.0.1" || host === "[::1]") return;
+        if (new URLSearchParams(location.search).has("demo")) return;
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        window.gtag = gtag;
+        gtag("js", new Date());
+        gtag("config", id);
+        var s = document.createElement("script");
+        s.async = true;
+        s.src = "https://www.googletagmanager.com/gtag/js?id=" + id;
+        document.head.appendChild(s);
+      })();
+    </script>
   </head>
   <body>
     <main>
@@ -53,11 +70,11 @@
         <li><strong>Planes:</strong> plan, estado, fechas y el identificador de la suscripción en Mercado Pago. Si usaste un código de regalo, el código y sus fechas.</li>
         <li><strong>Arrepentimiento:</strong> nombre, mail de contacto, mail de la cuenta, motivo y el código de trámite.</li>
         <li><strong>Registros técnicos:</strong> nuestros proveedores registran datos como la dirección IP, el navegador y la fecha de cada acceso, por seguridad y para resolver fallas.</li>
-        <li><strong>En tu navegador:</strong> guardamos la sesión, un identificador anónimo (para no contar dos veces una visita o una denuncia) y el orden elegido. No usamos cookies de publicidad ni de seguimiento.</li>
+        <li><strong>En tu navegador:</strong> guardamos la sesión, un identificador anónimo (para no contar dos veces una visita o una denuncia) y el orden elegido. También usamos cookies de medición de Google Analytics para entender cómo se usa el sitio. No usamos cookies de publicidad.</li>
       </ul>
 
       <h2>Para qué los usamos</h2>
-      <p>Para crear y mantener tu cuenta, mostrar tus avisos y que te contacten por WhatsApp, gestionar el turnero, moderar denuncias, mostrarte tus estadísticas, cobrar y administrar los planes pagos, atender pedidos de arrepentimiento y mandarte mails sobre tu cuenta (confirmación, aviso publicado, pagos y vencimientos). No vendemos datos, no los usamos para publicidad de terceros y no armamos perfiles de quienes solo miran.</p>
+      <p>Para crear y mantener tu cuenta, mostrar tus avisos y que te contacten por WhatsApp, gestionar el turnero, moderar denuncias, mostrarte tus estadísticas, cobrar y administrar los planes pagos, atender pedidos de arrepentimiento y mandarte mails sobre tu cuenta (confirmación, aviso publicado, pagos y vencimientos). También usamos Google Analytics para medir visitas y el uso de la página: qué secciones se abren, si alguien consulta un aviso por WhatsApp, publica o empieza una suscripción. Esa medición es anónima: no enviamos tu mail, tu nombre ni tu teléfono. No vendemos datos, no los usamos para publicidad de terceros y no armamos perfiles de quienes solo miran.</p>
 
       <h2>Con quién se comparten</h2>
       <ul>
@@ -65,6 +82,7 @@
         <li><strong>GitHub Pages:</strong> aloja el sitio.</li>
         <li><strong>Mercado Pago:</strong> procesa los pagos. Los datos de tu tarjeta los carga y guarda Mercado Pago; Lavalle Alquila nunca los ve ni los guarda.</li>
         <li><strong>Google:</strong> si elegís entrar con Google, y para el mapa y «Cómo llegar» dentro de un aviso.</li>
+        <li><strong>Google Analytics:</strong> recibe la dirección de la página, el tipo de dispositivo y un identificador anónimo del navegador. No le mandamos tu mail, tu nombre ni tu teléfono. Podés bloquearlo con un complemento del navegador, como el <a href="https://tools.google.com/dlpage/gaoptout">complemento de inhabilitación de Google Analytics</a>.</li>
         <li><strong>OpenStreetMap:</strong> el mapa general.</li>
         <li><strong>Resend:</strong> envía los mails automáticos.</li>
         <li><strong>WhatsApp:</strong> cuando tocás el botón de WhatsApp se abre esa aplicación, que tiene su propia política.</li>
@@ -82,7 +100,7 @@
       <p>Usamos conexiones cifradas y permisos en la base de datos para que cada persona vea solo lo que le corresponde. El sitio no está dirigido a menores de 18 años.</p>
 
       <h2>Cambios</h2>
-      <p>Si esta política cambia, actualizamos esta página y la fecha. Si el cambio es importante, te avisamos por mail. Última actualización: 27 de noviembre de 2026.</p>
+      <p>Si esta política cambia, actualizamos esta página y la fecha. Si el cambio es importante, te avisamos por mail. Última actualización: 30 de noviembre de 2026.</p>
       <div class="credit">
         <p><a class="regret" href="./#/arrepentimiento" data-testid="boton-arrepentimiento">Botón de arrepentimiento</a></p>
         <nav class="foot" aria-label="Información legal"><a href="./#/como-funciona">Cómo funciona</a> <a href="./#/planes">Planes</a> <a href="./terminos.html">Términos y condiciones</a> <a href="./privacidad.html">Política de privacidad</a></nav>

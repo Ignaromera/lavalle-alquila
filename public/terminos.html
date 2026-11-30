@@ -34,6 +34,23 @@
       .box { padding: 12px 16px; border: 1px solid #ebdcc7; border-radius: 12px; background: #fff; }
       h3 { font-family: "Bricolage Grotesque", system-ui, sans-serif; font-size: 1.08rem; margin: 1.3rem 0 0.4rem; }
     </style>
+    <script>
+      (function () {
+        var id = "G-06KJNQ2H9Q";
+        var host = location.hostname;
+        if (host === "localhost" || host === "127.0.0.1" || host === "[::1]") return;
+        if (new URLSearchParams(location.search).has("demo")) return;
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        window.gtag = gtag;
+        gtag("js", new Date());
+        gtag("config", id);
+        var s = document.createElement("script");
+        s.async = true;
+        s.src = "https://www.googletagmanager.com/gtag/js?id=" + id;
+        document.head.appendChild(s);
+      })();
+    </script>
   </head>
   <body>
     <main>

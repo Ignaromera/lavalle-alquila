@@ -11,6 +11,7 @@ import { compressImage, readDataUrl } from "./photos.js";
 import { isVenue } from "./geo.js";
 import { validateSeekFields } from "./seek-fields.js";
 import { validateReply, validateReview } from "./reviews.js";
+import { trackBeginCheckout, trackContact, trackPublishListing, trackRedeemPromo } from "./analytics.js";
 
 const DEMO_KEY = "lavalle-demo-user";
 let store;
@@ -560,7 +561,9 @@ export async function createListing(fields, files) {
   if (!session) throw new Error("Entrá con tu email para publicar");
   if (isDemo()) {
     const photo_urls = await storedPhotos(session.user.id, "nuevo", files);
-    return demo.addListing(mem(), session.user.id, { ...fields, photo_urls });
+    const listing = demo.addListing(mem(), session.user.id, { ...fields, photo_urls });
+    trackPublishListing();
+    return listing;
   }
   const id = crypto.randomUUID();
   const photo_urls = await storedPhotos(session.user.id, id, files);
@@ -576,6 +579,7 @@ export async function createListing(fields, files) {
   });
   if (error) throw asError(error);
   if (offers?.length) await saveOffers(id, offers);
+  trackPublishListing();
   return getListing(id);
 }
 
@@ -670,6 +674,7 @@ export async function reportSeek(id, { reason, details }) {
 }
 
 export async function trackStat(subjectType, subjectId, kind) {
+  if (kind === "whatsapp") trackContact({ content_type: subjectType });
   try {
     if (isDemo()) {
       demo.trackStat(mem(), subjectType, subjectId, kind);
@@ -1246,6 +1251,7 @@ export async function startCheckout(plan, interval) {
   if (isDemo()) throw comingSoon("En el modo ejemplo no se cobra nada. Así se vería el paso a Mercado Pago.");
   const data = await callFunction("crear-suscripcion", { action: "create", plan, interval });
   if (!data?.init_point) throw comingSoon();
+  trackBeginCheckout({ item_id: plan, item_category: interval || "" });
   return data;
 }
 
@@ -1362,7 +1368,11 @@ export async function myPromoGrant() {
 export async function redeemPromoCode(code) {
   const session = await getSession();
   if (!session) throw new Error("Entrá a tu cuenta para cargar el código.");
-  if (isDemo()) return demo.redeemCode(mem(), session.user.id, session.user.email || session.profile?.email || "", code);
+  if (isDemo()) {
+    const grant = demo.redeemCode(mem(), session.user.id, session.user.email || session.profile?.email || "", code);
+    trackRedeemPromo();
+    return grant;
+  }
   const { data, error } = await getClient().rpc("canjear_codigo", { p_code: normalizeCode(code) });
   if (error) {
     if (/canjear_codigo|PGRST202|42883|schema cache/i.test(`${error.code} ${error.message}`)) {
@@ -1370,5 +1380,6 @@ export async function redeemPromoCode(code) {
     }
     throw asError(error);
   }
+  trackRedeemPromo();
   return data;
 }

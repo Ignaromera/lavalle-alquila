@@ -20,6 +20,7 @@ import { renderSubscription } from "./pages/subscription.js";
 import { appendLegalFooter, headerAccountLabel, sessionEmail } from "./pages/auth-ui.js";
 import { resetPageMeta } from "./meta.js";
 import { parseRoute } from "./router.js";
+import { trackPageView } from "./analytics.js";
 
 const TITLES = {
   home: "Alquileres en Lavalle, Mendoza",
@@ -108,10 +109,16 @@ function esc(value) {
   }[ch]));
 }
 
+let lastTrackedPath;
+
 async function renderOnce({ scroll = true } = {}) {
   const route = parseRoute();
   resetPageMeta();
   document.title = `${TITLES[route.name] || "Lavalle Alquila"} · Lavalle Alquila`;
+  if (route.path !== lastTrackedPath) {
+    lastTrackedPath = route.path;
+    trackPageView();
+  }
   let session = null;
   try {
     session = await getSession();
