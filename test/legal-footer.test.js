@@ -17,6 +17,10 @@ test("el pie trae Cómo funciona, Planes, Términos, Privacidad y el Botón de a
   assert.equal(win.document.querySelector("[data-testid=footer-planes]").getAttribute("href"), "#/planes");
   assert.match(win.document.querySelector("[data-testid=footer-terminos]").getAttribute("href"), /terminos\.html$/);
   assert.match(win.document.querySelector("[data-testid=footer-privacidad]").getAttribute("href"), /privacidad\.html$/);
+  const soporte = win.document.querySelector("[data-testid=footer-soporte]");
+  assert.equal(soporte.getAttribute("href"), "mailto:lavallealquila@gmail.com");
+  assert.equal(soporte.textContent, "lavallealquila@gmail.com");
+  assert.match(win.document.body.textContent, /Soporte:/);
   win.happyDOM.close();
 });
 
@@ -48,6 +52,10 @@ for (const page of ["terminos", "privacidad"]) {
     }
     assert.doesNotMatch(html, /borrador|pendiente de revisión/i, "la nota de borrador no va en el sitio público");
     assert.doesNotMatch(html, /\b(3|tres)\s+denuncias\b/i, "nunca se publica el umbral de ocultamiento");
+    assert.match(html, /mailto:lavallealquila@gmail\.com/);
+    assert.match(html, /Soporte: <a href="mailto:lavallealquila@gmail\.com">lavallealquila@gmail\.com<\/a>/);
+    assert.doesNotMatch(html, /jirfcarp@gmail\.com/, "el mail viejo no tiene que quedar como contacto");
+    assert.match(html, /Última actualización: 30 de noviembre de 2026/);
   });
 }
 

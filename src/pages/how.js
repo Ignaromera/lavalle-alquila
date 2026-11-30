@@ -1,7 +1,8 @@
+import { config } from "../config.js";
 import { PLANS, formatArs, planFeatures } from "../plans.js";
 import { esc } from "../format.js";
 
-const CONTACT = "jirfcarp@gmail.com";
+const CONTACT = config.supportEmail;
 
 function planRow(id) {
   const p = PLANS[id];

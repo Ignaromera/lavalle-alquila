@@ -59,7 +59,7 @@ const TEMPLATES: Record<string, { subject: string; html: string }> = {
   },
 };
 
-const TEAM = "jirfcarp@gmail.com";
+const TEAM = "lavallealquila@gmail.com";
 const MAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 async function resend(apiKey: string, to: string, subject: string, html: string) {
@@ -308,14 +308,14 @@ Deno.serve(async (req) => {
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: FROM, to: ["jirfcarp@gmail.com"], subject: tpl.subject, html }),
+      body: JSON.stringify({ from: FROM, to: [TEAM], subject: tpl.subject, html }),
     });
     if (!r.ok) {
       console.error("Resend", r.status, await r.text());
       return json({ error: "Resend rechazó el envío", status: r.status }, 502);
     }
     const sent = await r.json().catch(() => ({}));
-    console.log("enviado", kind, "jirfcarp@gmail.com", sent?.id ?? "sin id");
+    console.log("enviado", kind, TEAM, sent?.id ?? "sin id");
     return json({ ok: true, type: kind, id: sent?.id ?? null });
   } else {
     return json({ error: "tipo desconocido" }, 400);

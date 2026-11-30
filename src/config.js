@@ -14,6 +14,8 @@ export const config = {
    * Quien autoriza de verdad es la base, no esta lista.
    */
   adminEmails: ["jirfcarp@gmail.com"],
+  /** Mail de contacto y soporte que ve la gente (pie, legales, mails). */
+  supportEmail: "lavallealquila@gmail.com",
   /**
    * Poné true cuando Mercado Pago ya esté conectado (MP_ACCESS_TOKEN cargado y las
    * funciones desplegadas). Hasta entonces el plan gratis conserva las estadísticas

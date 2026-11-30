@@ -12,9 +12,11 @@ import {
 import { bindEmailFields, validateEmailFields } from "../email.js";
 import { esc } from "../format.js";
 import { icon } from "../icons.js";
+import { config } from "../config.js";
 import { toast } from "../toast.js";
 
-export const REGRET_MAIL = "jirfcarp@gmail.com";
+export const SUPPORT_MAIL = config.supportEmail;
+export const REGRET_MAIL = SUPPORT_MAIL;
 
 export function sessionEmail(session) {
   return String(session?.user?.email || session?.profile?.email || "").trim();
@@ -35,7 +37,8 @@ export function legalLinksHtml() {
     <a href="${base}terminos.html" data-testid="footer-terminos">Términos y condiciones</a>
     <a href="${base}privacidad.html" data-testid="footer-privacidad">Política de privacidad</a>
     <a href="${REGRET_HREF}" data-regret data-testid="boton-arrepentimiento">Botón de arrepentimiento</a>
-  </nav>`;
+  </nav>
+  <p class="legal-support">Soporte: <a href="mailto:${SUPPORT_MAIL}" data-testid="footer-soporte">${SUPPORT_MAIL}</a></p>`;
 }
 
 export function appendLegalFooter(view) {

@@ -1325,7 +1325,7 @@ export async function requestRegret(fields) {
   });
   if (error) {
     if (/pedir_arrepentimiento|PGRST202|42883|schema cache/i.test(`${error.code} ${error.message}`)) {
-      throw new Error("No pudimos guardar el pedido. Escribinos a jirfcarp@gmail.com con el asunto «Arrepentimiento».");
+      throw new Error(`No pudimos guardar el pedido. Escribinos a ${config.supportEmail} con el asunto «Arrepentimiento».`);
     }
     throw asError(error);
   }
