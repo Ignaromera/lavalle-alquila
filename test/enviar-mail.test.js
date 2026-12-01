@@ -50,7 +50,7 @@ test("mails de suscripción: los 4 salen por Resend, con nombre, plan y sin vari
   assert.match(sent[0].body.html, /¡Hola, Ana!/);
   assert.match(sent[0].body.html, /\$100\.000 por año/);
   assert.match(sent[0].body.html, /El próximo cobro es el 1 de diciembre de 2027\./);
-  for (const item of ["Avisos ilimitados", "Hasta 2 avisos destacados", "Turnero para quinchos y salones", "«Busco»", "Cartel con QR", "Respuestas guardadas"]) {
+  for (const item of ["Avisos ilimitados", "Hasta 2 avisos destacados", "Turnero para eventos", "«Busco»", "Cartel con QR", "Respuestas guardadas"]) {
     assert.ok(sent[0].body.html.includes(item), item);
   }
   assert.match(sent[0].body.html, /Cancelar suscripción/);

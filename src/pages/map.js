@@ -13,7 +13,7 @@ export async function renderMap(view, route) {
       <h1 tabindex="-1">Mapa</h1>
       <div class="segment" role="tablist">
         <button type="button" class="seg${!venue ? " is-on" : ""}" data-vista="viviendas">Alquileres</button>
-        <button type="button" class="seg${venue ? " is-on" : ""}" data-vista="quinchos">Quinchos</button>
+        <button type="button" class="seg${venue ? " is-on" : ""}" data-vista="quinchos">Para eventos</button>
       </div>
     </section>
     <div class="map-wrap">

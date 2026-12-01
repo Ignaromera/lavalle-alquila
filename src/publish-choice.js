@@ -9,7 +9,7 @@ export function publishChoiceHtml() {
       <div class="choice-list">
         <a class="choice" data-testid="choice-listing" href="#/publicar">
           <span class="choice-title">Tengo algo para alquilar</span>
-          <small>Casas, departamentos, quinchos y más</small>
+          <small>Casas, departamentos, quinchos, puestos y más</small>
         </a>
         <a class="choice" data-testid="choice-seek" href="#/busco/nuevo">
           <span class="choice-title">Busco alquiler</span>

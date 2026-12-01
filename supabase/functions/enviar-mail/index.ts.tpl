@@ -99,7 +99,7 @@ const PLAN_BENEFITS: Record<string, string[]> = {
   pro: [
     "Avisos ilimitados",
     "Hasta 2 avisos destacados",
-    "Turnero para quinchos y salones",
+    "Turnero para eventos",
     "Alertas por mail cuando alguien publica un «Busco» que coincide con lo que ofrecés",
     "Cartel con QR para imprimir",
     "Respuestas guardadas para WhatsApp",
@@ -177,7 +177,7 @@ function json(body: unknown, status = 200) {
 
 const TIPOS: Record<string, [string, string]> = {
   casa: ["Casa", "una casa"], departamento: ["Departamento", "un departamento"], cabana: ["Cabaña", "una cabaña"],
-  local: ["Local", "un local"], terreno: ["Terreno", "un terreno"], quincho: ["Quincho", "un quincho"], salon: ["Salón", "un salón"],
+  local: ["Local", "un local"], terreno: ["Terreno", "un terreno"], quincho: ["Quincho", "un quincho"], salon: ["Salón", "un salón"], puesto: ["Puesto", "un puesto"],
 };
 
 // Misma regla que src/format.js (normalizeWhatsapp + isWhatsapp).

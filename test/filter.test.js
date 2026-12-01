@@ -64,9 +64,10 @@ test("en menor y mayor precio el destacado no se pincha arriba", () => {
 
 test("el orden también aplica a quinchos", () => {
   const cheap = publicListings(createDemoStore(), { kind: "venue", sort: SORT_PRECIO_ASC });
-  assert.equal(cheap[0].price_ars, 180000);
-  assert.equal(cheap[0].id, IDS.quincho);
-  assert.equal(cheap[1].id, IDS.salon);
+  assert.equal(cheap[0].price_ars, 120000);
+  assert.equal(cheap[0].id, IDS.puesto);
+  assert.equal(cheap[1].id, IDS.quincho);
+  assert.equal(cheap[2].id, IDS.salon);
 });
 
 test("Nuevo cubre avisos de los últimos 7 días, inclusive", () => {

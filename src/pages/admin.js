@@ -62,8 +62,8 @@ export async function renderAdmin(view, route, session) {
     </div>
     <h2>Ocultos y denunciados</h2>
     <div class="stack">${review.length ? review.map(adminCard).join("") : `<p class="empty">No hay avisos en revisión.</p>`}</div>
-    <h2>Quinchos y salones</h2>
-    <div class="stack">${venues.length ? venues.map(adminCard).join("") : `<p class="muted">No hay quinchos ni salones.</p>`}</div>`;
+    <h2>Para eventos</h2>
+    <div class="stack">${venues.length ? venues.map(adminCard).join("") : `<p class="muted">No hay avisos para eventos.</p>`}</div>`;
 
   view.querySelectorAll("[data-resolve-regret]").forEach((button) => {
     button.addEventListener("click", () => {

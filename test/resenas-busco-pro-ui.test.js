@@ -200,7 +200,7 @@ test("Busco: casillas de tipo y distrito, para vivir o por días, ¿para cuándo
     input.checked = on;
     input.dispatchEvent(new win.Event("change", { bubbles: true }));
   };
-  assert.equal(form.querySelectorAll("[name=types]").length, 7, "siete tipos con casillas");
+  assert.equal(form.querySelectorAll("[name=types]").length, 8, "ocho tipos con casillas");
   assert.equal(form.querySelector("[name=types][value=cualquiera]"), null, "ya no hay «Cualquier cosa»");
   assert.equal(form.querySelector("[data-testid=seek-stay-para_vivir]").checked, true, "para vivir por defecto");
   assert.equal(form.querySelector("[data-testid=seek-urgency]").hidden, false);

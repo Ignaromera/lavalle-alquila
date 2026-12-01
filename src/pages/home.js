@@ -21,8 +21,8 @@ export async function renderHome(view, route) {
 export async function renderVenues(view, route) {
   await renderCatalog(view, route, {
     kind: "venue",
-    title: "Quinchos y salones",
-    lede: "Para un asado, un cumpleaños o una fiesta. Precio por día o por turno.",
+    title: "Para eventos",
+    lede: "Quinchos, salones y puestos. Para un asado, un cumpleaños o una escapada.",
     base: "#/quinchos",
     testid: "venue-list",
   });
@@ -52,7 +52,7 @@ async function renderCatalog(view, route, config) {
       </label>
     </div>
     ${config.kind === "housing" ? `<div class="quick">
-      <a href="#/quinchos">Quinchos y salones</a>
+      <a href="#/quinchos">Para eventos</a>
     </div>` : `<div class="quick"><a href="#/">Volver a alquileres</a></div>`}
     <p class="result-count">${listings.length} aviso${listings.length === 1 ? "" : "s"}</p>
     <div class="cards" data-testid="${config.testid}">

@@ -65,7 +65,7 @@ test("el inicio muestra la tarjeta de busco alquiler y ya no el link chico", asy
     assert.equal(link.getAttribute("href"), "#/busco");
     assert.match(link.textContent, /Ver búsquedas/);
     const quick = view.querySelector(".quick");
-    assert.match(quick.textContent, /Quinchos y salones/);
+    assert.match(quick.textContent, /Para eventos/);
     assert.equal(quick.textContent.includes("Busco alquiler"), false);
   });
 });

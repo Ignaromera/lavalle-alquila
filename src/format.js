@@ -227,6 +227,7 @@ function labelType(type) {
       terreno: "Terreno",
       quincho: "Quincho",
       salon: "Salón",
+      puesto: "Puesto",
       cualquiera: "Cualquiera",
     }[type] || "Aviso"
   );

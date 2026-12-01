@@ -247,7 +247,7 @@ export function planFeatures(id) {
   const list = [limitLabelCap(p.maxListings)];
   if (p.id === "free") list.push("Contacto directo por WhatsApp");
   if (p.stats) list.push("Estadísticas: visitas, compartidos y WhatsApp");
-  if (p.turnero) list.push("Turnero para quinchos y salones");
+  if (p.turnero) list.push("Turnero para eventos");
   if (p.featuredSlots) list.push(`${p.featuredSlots} avisos destacados: salen primero en las listas`);
   if (p.searchAlerts) list.push("Alertas por mail cuando alguien busca lo que ofrecés");
   if (p.qrPoster) list.push("Cartel con QR para imprimir y pegar en el lugar");

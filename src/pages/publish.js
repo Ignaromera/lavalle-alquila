@@ -71,7 +71,7 @@ export async function renderPublish(view, route, session, hooks = {}) {
         </label>`}
       <div class="segment" role="tablist">
         <button type="button" class="seg${kind === "housing" ? " is-on" : ""}" data-kind="housing">Para vivir o trabajar</button>
-        <button type="button" class="seg${kind === "venue" ? " is-on" : ""}" data-kind="venue">Quincho o salón</button>
+        <button type="button" class="seg${kind === "venue" ? " is-on" : ""}" data-kind="venue">Para eventos</button>
       </div>
       <label class="field">Tipo
         <select name="type" data-type></select>

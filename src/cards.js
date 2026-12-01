@@ -51,7 +51,7 @@ export function listingCard(listing) {
 export function upsellHtml() {
   return `<aside class="upsell" data-testid="turnero-upsell">
     <h2>El turnero viene con el plan Pro</h2>
-    <p>Publicar el quincho o el salón es gratis. Con el plan Pro sumás el calendario para que te reserven el día o el turno, avisos ilimitados y destacados. Mientras tanto, la consulta es por WhatsApp.</p>
+    <p>Publicar un quincho, un salón o un puesto es gratis. Con el plan Pro sumás el calendario para que te reserven el día o el turno, avisos ilimitados y destacados. Mientras tanto, la consulta es por WhatsApp.</p>
     <p><a class="btn btn-small btn-primary" href="#/planes">Ver el plan Pro</a></p>
   </aside>`;
 }

@@ -31,6 +31,7 @@ export const IDS = {
   quincho: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb8",
   salon: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb9",
   cabana: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb10",
+  puesto: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb11",
   offerMediodia: "cccccccc-cccc-4ccc-8ccc-0000000000a1",
   offerNoche: "cccccccc-cccc-4ccc-8ccc-0000000000a2",
   offerDia: "cccccccc-cccc-4ccc-8ccc-0000000000b1",
@@ -350,6 +351,32 @@ export function createDemoStore() {
       booking_enabled: false,
       created_at: addDays(-7).toISOString(),
       expires_at: plusDaysISO(44),
+    }),
+    baseListing({
+      id: IDS.puesto,
+      owner_id: IDS.rosa,
+      type: "puesto",
+      title: "Puesto El Retamo, para una escapada",
+      description:
+        "Puesto en el secano, con corrales y un asador. Sirve para un finde en el campo o una reunión chica. Hay que llevar lo que se va a comer y a tomar. Se llega por camino de tierra.",
+      price_ars: 120000,
+      price_unit: "dia",
+      district: "El Retamo",
+      address: "Puesto El Retamo, camino al secano",
+      requirements: "Consultá por WhatsApp la fecha y cómo llegar. Llevar agua y lo necesario para el día.",
+      offers: [
+        { id: "cccccccc-cccc-4ccc-8ccc-0000000000c1", name: "Día completo", starts_at: "10:00", ends_at: "20:00", price_ars: 120000 },
+      ],
+      capacity: 20,
+      amenities: ["parrilla", "estacionamiento"],
+      pets_allowed: false,
+      guarantee_required: false,
+      lat: -32.46945,
+      lng: -67.38031,
+      photo_urls: ["demo/fotos/camino-rural.webp", "demo/fotos/casa-antigua.webp"],
+      booking_enabled: false,
+      created_at: addDays(-1).toISOString(),
+      expires_at: plusDaysISO(59),
     }),
   ];
 
@@ -1293,7 +1320,7 @@ export function adminSetFlags(store, listingId, flags) {
   if (flags.featured != null) listing.featured = Boolean(flags.featured);
   if (flags.booking_enabled != null) {
     if (flags.booking_enabled && !isVenue(listing.type)) {
-      throw new Error("El turnero solo aplica a quinchos y salones");
+      throw new Error("El turnero solo aplica a quinchos, salones y puestos");
     }
     listing.booking_enabled = Boolean(flags.booking_enabled);
   }

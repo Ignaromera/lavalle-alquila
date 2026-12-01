@@ -1,6 +1,6 @@
 # Lavalle Alquila
 
-Avisos de alquiler entre vecinos de Lavalle, Mendoza: casas, departamentos, locales, terrenos, quinchos y salones. Se consulta por WhatsApp. Está en línea en [lavallealquila.com.ar](https://lavallealquila.com.ar/). El sitio es estático y se publica en GitHub Pages. Los datos viven en el plan gratis de Supabase.
+Avisos de alquiler entre vecinos de Lavalle, Mendoza: casas, departamentos, locales, terrenos, quinchos, salones y puestos. Se consulta por WhatsApp. Está en línea en [lavallealquila.com.ar](https://lavallealquila.com.ar/). El sitio es estático y se publica en GitHub Pages. Los datos viven en el plan gratis de Supabase.
 
 Si todavía no pegaste las claves, la app abre en **modo ejemplo** con avisos ficticios marcados como tales. Sirve para recorrerla antes de crear el proyecto.
 
@@ -25,7 +25,7 @@ Está todo en [SETUP.md](SETUP.md): proyecto gratis de Supabase, SQL, login por 
 - A los 60 días vence. Quien publicó lo renueva con un clic.
 - Las denuncias las revisa el equipo, que puede ocultar un aviso. Hay una vista de moderación.
 - «Busco alquiler», con el mismo vencimiento.
-- Quinchos y salones, con calendario de turnos. El aviso es gratis; el turnero es un extra que se prende con un flag (`booking_enabled` / `plan`) y todavía no se cobra.
+- Para eventos (quinchos, salones y puestos), con calendario de turnos. El aviso es gratis; el turnero es un extra que se prende con un flag (`booking_enabled` / `plan`) y todavía no se cobra.
 
 ## Marca
 

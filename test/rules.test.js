@@ -28,7 +28,8 @@ test("el inicio muestra 7 alquileres (con la cabaña) y el destacado primero", (
 
 test("los quinchos salen en su sección y uno tiene turnero", () => {
   const rows = publicListings(createDemoStore(), { kind: "venue" });
-  assert.equal(rows.length, 2);
+  assert.equal(rows.length, 3);
+  assert.ok(rows.some((row) => row.type === "puesto"), "hay un puesto de ejemplo");
   assert.equal(rows[0].id, IDS.quincho);
   assert.equal(rows.find((row) => row.id === IDS.quincho).booking_enabled, true);
   assert.equal(rows.find((row) => row.id === IDS.salon).booking_enabled, false);

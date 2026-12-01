@@ -1,7 +1,7 @@
 import { joinEs } from "./format.js";
 import { ALL_TYPES, DISTRICT_NAMES, isNightly, isVenue, needsCapacity } from "./geo.js";
 
-/** Tipos que se pueden elegir en una búsqueda nueva (la lista de publicar: viviendas + quinchos y salones). */
+/** Tipos que se pueden elegir en una búsqueda nueva (la lista de publicar: viviendas + para eventos). */
 export const SEEK_TYPES = ALL_TYPES;
 const SEEK_TYPE_IDS = new Set(SEEK_TYPES.map((type) => type.id));
 const DISTRICT_SET = new Set(DISTRICT_NAMES);
@@ -64,7 +64,7 @@ export function typesNeedCapacity(types) {
   return (types || []).some((type) => needsCapacity(type));
 }
 
-/** Si todos los tipos son cabaña, quincho o salón, el alquiler es por días; si no, para vivir. */
+/** Si todos los tipos son cabaña, quincho, salón o puesto, el alquiler es por días; si no, para vivir. */
 export function inferredStayKind(types) {
   const list = types || [];
   return list.length && list.every((type) => isNightly(type) || isVenue(type)) ? "por_dias" : "para_vivir";

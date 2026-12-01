@@ -27,7 +27,7 @@ export function howHtml() {
   return `
     <section class="page-head">
       <h1 tabindex="-1">Cómo funciona</h1>
-      <p class="lede">Lavalle Alquila junta en un solo lugar los alquileres de Lavalle, Mendoza: casas, departamentos, cabañas, locales, terrenos, quinchos y salones. Buscás gratis y le escribís por WhatsApp a quien publica. Publicar también es gratis.</p>
+      <p class="lede">Lavalle Alquila junta en un solo lugar los alquileres de Lavalle, Mendoza: casas, departamentos, cabañas, locales, terrenos, quinchos, salones y puestos. Buscás gratis y le escribís por WhatsApp a quien publica. Publicar también es gratis.</p>
     </section>
 
     <section class="how-block" data-testid="how-busca">
@@ -36,7 +36,7 @@ export function howHtml() {
         <li><strong>Entrá y mirá, sin cuenta.</strong> En Inicio están todos los avisos activos. Filtrá por tipo, distrito y precio, o usá el <a href="#/mapa">mapa</a>.</li>
         <li><strong>Abrí el aviso que te guste.</strong> Vas a ver fotos, precio, requisitos, la ubicación aproximada, cómo llegar y las reseñas de quienes ya alquilaron.</li>
         <li><strong>Escribile por WhatsApp.</strong> El botón abre un chat directo con quien publicó. Nosotros no intervenimos en la charla ni en el acuerdo.</li>
-        <li><strong>¿Quincho o salón?</strong> Algunos tienen turnero: elegís el día o el turno libre y mandás el pedido de reserva.</li>
+        <li><strong>¿Quincho, salón o puesto?</strong> Algunos tienen turnero: elegís el día o el turno libre y mandás el pedido de reserva.</li>
         <li><strong>¿No encontrás lo que buscás?</strong> Publicá un <a href="#/busco">«Busco alquiler»</a>: marcá qué tipos de lugar te sirven, en qué distritos, si es para vivir o por días, y para cuándo lo necesitás. Te escriben quienes tengan algo.</li>
         <li><strong>Después, dejá tu reseña.</strong> Con tu cuenta, de 1 a 5 estrellas y un comentario. Ayuda a los que vienen atrás.</li>
       </ol>
@@ -65,7 +65,7 @@ export function howHtml() {
       </ul>
       <p class="fine">Los precios están en pesos argentinos. Los planes pagos se cobran por Mercado Pago y se renuevan solos hasta que los cancelás. Si tenés un código de regalo, cargalo en la página de <a href="#/planes">Planes</a>.</p>
       <h3>El turnero (plan Pro)</h3>
-      <p>Para quinchos y salones: marcás qué días o turnos tenés libres, la gente elige uno y te llega el pedido. Vos lo confirmás o lo rechazás desde «Yo», y el calendario se actualiza solo.</p>
+      <p>Para quinchos, salones y puestos: marcás qué días o turnos tenés libres, la gente elige uno y te llega el pedido. Vos lo confirmás o lo rechazás desde «Yo», y el calendario se actualiza solo.</p>
       <h3>Más herramientas del plan Pro</h3>
       <ul class="how-pro" data-testid="how-pro">
         <li><strong>Alertas de búsqueda.</strong> Cuando alguien publica en «Busco» un pedido que coincide con el tipo y el distrito de tu aviso (y entra en la capacidad), te llega un mail con el pedido y un botón para escribirle por WhatsApp.</li>

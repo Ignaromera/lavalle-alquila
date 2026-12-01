@@ -8,6 +8,7 @@ const COLORS = {
   terreno: "#b8860b",
   quincho: "#9e2b25",
   salon: "#6b5d4f",
+  puesto: "#8a5a2b",
 };
 
 function pinIcon(L, type) {

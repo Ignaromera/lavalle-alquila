@@ -25,7 +25,7 @@ import { trackPageView } from "./analytics.js";
 
 const TITLES = {
   home: "Alquileres en Lavalle, Mendoza",
-  venues: "Quinchos y salones en Lavalle",
+  venues: "Para eventos en Lavalle",
   map: "Mapa de alquileres",
   detail: "Aviso",
   publish: "Publicar aviso",
@@ -96,7 +96,7 @@ function shell(route, session) {
       ${tab("home", "#/", "Inicio", "home")}
       ${tab("map", "#/mapa", "Mapa", "map")}
       ${tab("publish", "#/publicar", "Publicar", "plus")}
-      ${tab("venues", "#/quinchos", "Quinchos", "grill")}
+      ${tab("venues", "#/quinchos", "Para eventos", "grill")}
       ${tab("account", "#/cuenta", "Yo", "user")}
     </nav>
     ${publishChoiceHtml()}`;

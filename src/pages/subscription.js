@@ -75,7 +75,7 @@ export async function renderSubscription(view, route, session) {
       <p class="eyebrow">Lo que usás</p>
       <p data-testid="sub-usage">${esc(usageLabel(used, max))}${isUnlimited(max) ? "" : "."}</p>
       ${slots ? `<p>Destacados: ${featuredCount(listings)} de ${slots}. <a href="#/cuenta">Elegilos en Mis avisos</a>.</p>` : ""}
-      ${planOf(profile).turnero ? `<p>Turnero habilitado en tus quinchos y salones.</p>` : ""}
+      ${planOf(profile).turnero ? `<p>Turnero habilitado en tus avisos para eventos.</p>` : ""}
     </article>
     <div class="row-actions sub-actions">
       <a class="btn btn-primary" href="#/planes">${planOf(profile).id === "free" ? "Ver los planes" : "Cambiar de plan"}</a>

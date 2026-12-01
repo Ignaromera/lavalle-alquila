@@ -1,11 +1,12 @@
 import { esc } from "./format.js";
+import { isVenue } from "./geo.js";
 import { totalsFor, weekdayShort, weekSeries } from "./stats.js";
 
 export function statsPanelHtml(listings, seeks, rows, days) {
   const series = weekSeries(rows, days);
   const max = Math.max(1, ...series.flatMap((day) => [day.view, day.share, day.whatsapp]));
   const items = [
-    ...listings.map((item) => ({ type: "listing", id: item.id, title: item.title, kind: item.type === "quincho" || item.type === "salon" ? "Quincho o salón" : "Aviso" })),
+    ...listings.map((item) => ({ type: "listing", id: item.id, title: item.title, kind: isVenue(item.type) ? "Para eventos" : "Aviso" })),
     ...seeks.map((item) => ({ type: "seek", id: item.id, title: item.note, kind: "Busco alquiler" })),
   ];
   return `<section class="stats" data-testid="stats-panel">

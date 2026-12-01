@@ -61,6 +61,7 @@ export const HOUSING_TYPES = [
 export const VENUE_TYPES = [
   { id: "quincho", label: "Quincho" },
   { id: "salon", label: "Salón" },
+  { id: "puesto", label: "Puesto" },
 ];
 
 export const AMENITIES = [
@@ -73,14 +74,14 @@ export const AMENITIES = [
 
 export const AMENITY_IDS = AMENITIES.map((a) => a.id);
 
-/** Todos los tipos, para «Busco» (viviendas + quinchos y salones). */
+/** Todos los tipos, para «Busco» (viviendas + para eventos). */
 export const ALL_TYPES = [...HOUSING_TYPES, ...VENUE_TYPES];
 
 export function isVenue(type) {
-  return type === "quincho" || type === "salon";
+  return type === "quincho" || type === "salon" || type === "puesto";
 }
 
-/** Quinchos, salones y cabañas piden capacidad (y en «Busco», cantidad de personas). */
+/** Quinchos, salones, puestos y cabañas piden capacidad (y en «Busco», cantidad de personas). */
 export function needsCapacity(type) {
   return isVenue(type) || type === "cabana";
 }

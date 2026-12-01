@@ -66,7 +66,7 @@ export async function fullDb(extra = []) {
     },
     /** Aviso activo en Tulumaya (lo inserta la base, sin pasar por RLS). */
     async listing(owner, type = "casa", extra = {}) {
-      const venue = type === "quincho" || type === "salon";
+      const venue = type === "quincho" || type === "salon" || type === "puesto";
       const nightly = type === "cabana";
       const row = {
         owner_id: owner, type, title: extra.title || "Aviso de prueba lindo", description: "Una descripción suficientemente larga.",

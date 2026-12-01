@@ -6,7 +6,7 @@ import { authBoxHtml, bindAuth, demoLoginsHtml } from "./auth-ui.js";
 import { DEMO_LOGIN } from "../api.js";
 import { esc, formatArs, formatWhen, isoDay, parseMoney, seekWaText, typeLabel, typesWithArticle, waLink } from "../format.js";
 import { bindWhatsappFields } from "../whatsapp-field.js";
-import { DISTRICTS, DISTRICT_NAMES } from "../geo.js";
+import { DISTRICTS, DISTRICT_NAMES, isVenue } from "../geo.js";
 import {
   SEEK_TYPES, STAY_KINDS, URGENCIES,
   filterSeeks, inferredStayKind, seekBudgetLabel, seekDetails, seekDistricts, seekHeadline,
@@ -162,7 +162,7 @@ export async function renderSeekNew(view, route, session) {
       <label class="field">Cuántas personas <span class="opt" data-people-opt>(opcional)</span>
         <input name="people" inputmode="numeric" maxlength="4" placeholder="Ej.: 4" data-testid="seek-people" />
       </label>
-      <p class="fine" data-people-hint hidden>Si buscás cabaña, quincho o salón, decinos cuántos son: así te escriben los que tienen lugar.</p>
+      <p class="fine" data-people-hint hidden>Si buscás cabaña, quincho, salón o puesto, decinos cuántos son: así te escriben los que tienen lugar.</p>
       <fieldset class="checks tight cols" data-testid="seek-districts">
         <legend>Distrito</legend>
         <label class="checkline check-any"><input type="checkbox" name="district_any" value="1" ${defaults.districts.length ? "" : "checked"} data-testid="seek-district-any" />Cualquier distrito de Lavalle</label>
@@ -193,7 +193,7 @@ export async function renderSeekNew(view, route, session) {
     view.querySelector("[data-people-opt]").hidden = needPeople;
     view.querySelector("[data-people-hint]").hidden = !needPeople;
     view.querySelector("[data-budget-label]").textContent = seekBudgetLabel(types, stay);
-    form.elements.people.placeholder = types.some((type) => type === "quincho" || type === "salon") ? "Ej.: 50" : "Ej.: 4";
+    form.elements.people.placeholder = types.some((type) => isVenue(type) || type === "cabana") ? "Ej.: 50" : "Ej.: 4";
     view.querySelector("[data-testid=seek-urgency]").hidden = stay === "por_dias";
     view.querySelector("[data-seek-dates]").hidden = stay !== "por_dias";
     if (stay === "por_dias") {

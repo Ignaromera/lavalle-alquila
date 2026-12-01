@@ -7,6 +7,7 @@ import { fullDb } from "./full-db.js";
 const PREV = ["migration-cabana-busco.sql", "migration-resenas.sql", "migration-pro-extras.sql", "migration-cabana-noche.sql", "migration-whatsapp-opcional.sql"];
 const MIGRATION = readFileSync(new URL("../supabase/migration-busco-multiple.sql", import.meta.url), "utf8");
 const NEXT = readFileSync(new URL("../supabase/migration-busco-urgency-opcional.sql", import.meta.url), "utf8");
+const PUESTO = readFileSync(new URL("../supabase/migration-puesto.sql", import.meta.url), "utf8");
 let t;
 let oldCasa;
 let oldAny;
@@ -26,6 +27,8 @@ before(async () => {
   await t.db.exec(MIGRATION);
   await t.db.exec(NEXT);
   await t.db.exec(NEXT); // se puede correr dos veces
+  await t.db.exec(PUESTO);
+  await t.db.exec(PUESTO); // se puede correr dos veces
 });
 
 const seek = (uid, fields) => {
