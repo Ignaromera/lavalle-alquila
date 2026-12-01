@@ -12,7 +12,7 @@ export async function renderHome(view, route) {
   await renderCatalog(view, route, {
     kind: "housing",
     title: "Alquileres en Lavalle",
-    lede: "Casas, departamentos, cabañas, locales y terrenos. Directo con el dueño, por WhatsApp.",
+    lede: "Casas, departamentos, cabañas, locales y terrenos. Publicá gratis y te escriben por WhatsApp.",
     base: "#/",
     testid: "home-list",
   });

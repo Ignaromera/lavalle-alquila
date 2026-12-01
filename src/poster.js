@@ -85,7 +85,7 @@ export async function buildPoster({ jsPDF, QRCode, listing, url, logo }) {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(14);
   doc.setTextColor(...MUTED);
-  doc.text("Mirá las fotos y el precio, y escribile al dueño por WhatsApp.", W / 2, textY + 8, { align: "center" });
+  doc.text("Mirá las fotos y el precio, y consultá por WhatsApp.", W / 2, textY + 8, { align: "center" });
 
   doc.setFillColor(...CREAM);
   doc.rect(0, H - 24, W, 24, "F");
@@ -96,7 +96,7 @@ export async function buildPoster({ jsPDF, QRCode, listing, url, logo }) {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
   doc.setTextColor(...MUTED);
-  doc.text("Alquileres en Lavalle, Mendoza. Directo con el dueño.", W / 2, H - 7.5, { align: "center" });
+  doc.text("Alquileres en Lavalle, Mendoza. Publicá gratis, te escriben por WhatsApp.", W / 2, H - 7.5, { align: "center" });
   return doc;
 }
 

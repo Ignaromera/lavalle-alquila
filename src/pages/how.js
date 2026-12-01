@@ -27,7 +27,7 @@ export function howHtml() {
   return `
     <section class="page-head">
       <h1 tabindex="-1">Cómo funciona</h1>
-      <p class="lede">Lavalle Alquila junta en un solo lugar los alquileres de Lavalle, Mendoza: casas, departamentos, cabañas, locales, terrenos, quinchos y salones. Buscás gratis y hablás directo con el dueño por WhatsApp.</p>
+      <p class="lede">Lavalle Alquila junta en un solo lugar los alquileres de Lavalle, Mendoza: casas, departamentos, cabañas, locales, terrenos, quinchos y salones. Buscás gratis y le escribís por WhatsApp a quien publica. Publicar también es gratis.</p>
     </section>
 
     <section class="how-block" data-testid="how-busca">
@@ -37,7 +37,7 @@ export function howHtml() {
         <li><strong>Abrí el aviso que te guste.</strong> Vas a ver fotos, precio, requisitos, la ubicación aproximada, cómo llegar y las reseñas de quienes ya alquilaron.</li>
         <li><strong>Escribile por WhatsApp.</strong> El botón abre un chat directo con quien publicó. Nosotros no intervenimos en la charla ni en el acuerdo.</li>
         <li><strong>¿Quincho o salón?</strong> Algunos tienen turnero: elegís el día o el turno libre y mandás el pedido de reserva.</li>
-        <li><strong>¿No encontrás lo que buscás?</strong> Publicá un <a href="#/busco">«Busco alquiler»</a>: marcá qué tipos de lugar te sirven, en qué distritos, si es para vivir o por días, y para cuándo lo necesitás. Te escriben los dueños que tengan algo.</li>
+        <li><strong>¿No encontrás lo que buscás?</strong> Publicá un <a href="#/busco">«Busco alquiler»</a>: marcá qué tipos de lugar te sirven, en qué distritos, si es para vivir o por días, y para cuándo lo necesitás. Te escriben quienes tengan algo.</li>
         <li><strong>Después, dejá tu reseña.</strong> Con tu cuenta, de 1 a 5 estrellas y un comentario. Ayuda a los que vienen atrás.</li>
       </ol>
       <aside class="how-safety">
@@ -85,7 +85,7 @@ export function howHtml() {
 
     <section class="how-block how-about" id="quienes-somos" data-testid="how-about">
       <h2>Quiénes somos</h2>
-      <p>Lavalle Alquila es un proyecto lavallino de Ignacio Romera, para que alquilar en Lavalle sea simple: que quien busca encuentre todo en un lugar y que quien alquila llegue a más gente sin intermediarios.</p>
+      <p>Lavalle Alquila es un proyecto lavallino de Ignacio Romera, para que alquilar en Lavalle sea simple: que quien busca encuentre todo en un lugar y que quien alquila llegue a más gente. Publicar es gratis y te escriben por WhatsApp.</p>
       <p>¿Tenés una idea o encontraste un error? <a href="#/ayuda?desde=%2Fcomo-funciona" data-testid="how-feedback">Contanos acá</a> o escribinos a <a href="mailto:${CONTACT}">${CONTACT}</a>.</p>
       <p class="fine"><a href="${base}legales.html#terminos">Términos y condiciones</a> · <a href="${base}legales.html#privacidad">Política de privacidad</a></p>
     </section>`;

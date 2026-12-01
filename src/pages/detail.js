@@ -152,7 +152,7 @@ export async function renderDetail(view, route, session) {
         try {
           await requestBooking(input);
           calFor(listing.id).asking = "";
-          toast("Pedido enviado. El dueño te confirma por WhatsApp si hay lugar.");
+          toast("Pedido enviado. Te confirman por WhatsApp si hay lugar.");
           render({ scroll: false });
         } catch (error) {
           toast(error.message);
