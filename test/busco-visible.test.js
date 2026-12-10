@@ -64,8 +64,9 @@ test("el inicio muestra la tarjeta de busco alquiler y ya no el link chico", asy
     const link = card.querySelector(".seek-cta-link");
     assert.equal(link.getAttribute("href"), "#/busco");
     assert.match(link.textContent, /Ver búsquedas/);
-    const quick = view.querySelector(".quick");
+    const quick = view.querySelector(".catalog-switch");
     assert.match(quick.textContent, /Para eventos/);
+    assert.match(quick.textContent, /Alquileres/);
     assert.equal(quick.textContent.includes("Busco alquiler"), false);
   });
 });

@@ -2,13 +2,14 @@ import { getAdvertiser, getListing, isDemo, listReviews, listSlots, maybeTrackVi
 import { bindReviews, reviewsSectionHtml } from "../reviews-ui.js";
 import { averageRating, ratingSummaryHtml } from "../reviews.js";
 import { render } from "../bus.js";
-import { upsellHtml } from "../cards.js";
+import { photoTag, preloadListingPhoto, upsellHtml } from "../cards.js";
 import { demoNoticeHtml } from "../demo-ui.js";
 import { isNewListing, isPublicListing } from "../filter.js";
 import { amenityLabel, esc, formatArs, hoursLabel, listingWaText, mapsDirectionsUrl, mapsEmbedUrl, priceLabel, typeLabel, waLink } from "../format.js";
 import { isVenue } from "../geo.js";
 import { setPageMeta } from "../meta.js";
 import { icon } from "../icons.js";
+import { bindRadioGroup } from "../segment.js";
 import { bindShare, listingUrl, shareFallbackHtml } from "../share.js";
 import { bindTurnero, calFor, turneroHtml } from "../turnero-ui.js";
 import { bindReportSheet, reportSheetHtml } from "../reports.js";
@@ -43,6 +44,8 @@ export async function renderDetail(view, route, session) {
   const photos = listing.photo_urls || [];
   const shareUrl = listingUrl(listing.id);
   const shareText = `${listing.title} · ${listing.district} · ${priceLabel(listing)}`;
+  const waText = listingWaText(listing, shareUrl);
+  preloadListingPhoto(photos[0] || "", "(min-width: 1000px) 680px, 92vw");
   setPageMeta({
     title: `${listing.title} en ${listing.district}`,
     description: `${listing.title}. ${listing.address || listing.district}. ${priceLabel(listing)}. ${listing.requirements || ""}`.slice(0, 180),
@@ -53,17 +56,22 @@ export async function renderDetail(view, route, session) {
       ${isDemo() && mine ? demoNoticeHtml() : ""}
       ${listing.status === "hidden" ? `<p class="error">Este aviso está oculto por las denuncias. En el sitio real no aparece en el listado hasta que moderación lo restaure.</p>` : ""}
       <a class="back" href="${venue ? "#/quinchos" : "#/"}">${icon("arrow")} Volver</a>
+      <div class="detail-layout">
+      <div class="detail-gallery">
       <div class="gallery${photos.length > 1 ? " has-many" : ""}" tabindex="0" aria-label="Fotos del aviso">
         <div class="gallery-track">
-          ${photos.length ? photos.map((src, index) => `<img src="${esc(photoUrl(src))}" alt="${esc((listing.example ? "Foto de ejemplo" : "Foto") + ` ${index + 1}: ${listing.title}`)}" />`).join("") : `<div class="photo-fallback big">${esc(typeLabel(listing.type))}</div>`}
+          ${photos.length ? photos.map((src, index) => photoTag(photoUrl(src), (listing.example ? "Foto de ejemplo" : "Foto") + ` ${index + 1}: ${listing.title}`, { priority: index === 0, sizes: "(min-width: 1000px) 680px, 92vw" })).join("") : `<div class="photo-fallback big">${esc(typeLabel(listing.type))}</div>`}
         </div>
+        ${photos.length ? `<p class="gallery-price price">${priceHtml(listing)}</p>` : ""}
         ${photos.length > 1 ? `
           <button type="button" class="gallery-btn gallery-btn-prev" data-testid="gallery-prev" aria-label="Foto anterior">${icon("arrow")}</button>
           <button type="button" class="gallery-btn gallery-btn-next" data-testid="gallery-next" aria-label="Foto siguiente">${icon("arrow")}</button>
           <div class="gallery-count" data-testid="gallery-count" aria-live="polite">1 / ${photos.length}</div>
         ` : ""}
       </div>
-      ${photos.length > 1 ? `<div class="dots" role="tablist" aria-label="Elegir foto">${photos.map((_, index) => `<button type="button" class="dot${index === 0 ? " on" : ""}" data-gallery-dot="${index}" aria-label="Foto ${index + 1} de ${photos.length}" aria-current="${index === 0 ? "true" : "false"}"></button>`).join("")}</div>` : ""}
+      ${photos.length > 1 ? `<div class="dots" role="radiogroup" aria-label="Elegir foto">${photos.map((_, index) => `<button type="button" role="radio" class="dot${index === 0 ? " on" : ""}" data-gallery-dot="${index}" aria-label="Foto ${index + 1} de ${photos.length}" aria-checked="${index === 0 ? "true" : "false"}"></button>`).join("")}</div>` : ""}
+      </div>
+      <aside class="detail-side" aria-label="Datos del aviso">
       <div class="head-chips">
         ${listing.featured ? '<span class="badge badge-gold">Destacado</span>' : ""}
         ${isNewListing(listing) ? '<span class="badge badge-nuevo">Nuevo</span>' : ""}
@@ -82,6 +90,9 @@ export async function renderDetail(view, route, session) {
         ${venue ? "" : `<span class="chip">${listing.pets_allowed ? "Acepta mascotas" : "Sin mascotas"}</span>`}
         ${venue ? "" : `<span class="chip">${listing.guarantee_required ? "Pide garantía" : "Sin garantía"}</span>`}
       </div>
+      <a class="btn btn-wa detail-wa" data-stat="whatsapp" target="_blank" rel="noopener noreferrer" href="${esc(waLink(listing.whatsapp, waText))}">${icon("wa")} Consultar por WhatsApp</a>
+      </aside>
+      <div class="detail-body">
       ${venue && (listing.offers || []).length ? `<ul class="offer-menu" data-testid="offers">${listing.offers.map((offer) => `<li><div><b>${esc(offer.name)}</b><span>${esc(hoursLabel(offer.starts_at, offer.ends_at))}</span></div><em>${esc(formatArs(offer.price_ars))}</em></li>`).join("")}</ul>` : ""}
       ${venue && listing.booking_enabled ? turneroHtml({ listing, slots, mode: "visitor" }) : ""}
       ${venue && !listing.booking_enabled ? upsellHtml() : ""}
@@ -107,14 +118,17 @@ export async function renderDetail(view, route, session) {
         </ul>
       </aside>
       ${mine ? "" : `<div class="row"><button type="button" class="btn btn-danger btn-block" data-report data-testid="report">Denunciar aviso</button></div>`}
+      </div>
+      </div>
       <div class="sticky-cta">
-        <a class="btn btn-wa" data-stat="whatsapp" target="_blank" rel="noopener noreferrer" href="${esc(waLink(listing.whatsapp, listingWaText(listing)))}">${icon("wa")} Consultar por WhatsApp</a>
+        <a class="btn btn-wa" data-stat="whatsapp" target="_blank" rel="noopener noreferrer" href="${esc(waLink(listing.whatsapp, waText))}">${icon("wa")} Consultar por WhatsApp</a>
       </div>
       ${mine ? "" : reportSheetHtml({ kind: "listing" })}
       ${shareFallbackHtml({ title: listing.title, text: shareText, url: shareUrl })}
     </article>`;
 
   bindGallery(view, photos.length);
+  bindRadioGroup(view.querySelector(".dots"));
   bindReviews(view, { listing });
   view.querySelector("[data-scroll-reviews]")?.addEventListener("click", (event) => {
     event.preventDefault();
@@ -208,7 +222,7 @@ function bindGallery(view, total) {
     dots.forEach((dot, i) => {
       const on = i === current;
       dot.classList.toggle("on", on);
-      dot.setAttribute("aria-current", on ? "true" : "false");
+      dot.setAttribute("aria-checked", on ? "true" : "false");
     });
     if (countEl) countEl.textContent = `${current + 1} / ${total}`;
   }
@@ -248,7 +262,7 @@ function bindGallery(view, total) {
     }
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     if (event.altKey || event.ctrlKey || event.metaKey) return;
-    if (event.target?.closest?.("input, textarea, select, [contenteditable=true]")) return;
+    if (event.target?.closest?.("input, textarea, select, [contenteditable=true], .dots, .gallery-btn")) return;
     if (document.body.classList.contains("sheet-open")) return;
     event.preventDefault();
     goTo(current + (event.key === "ArrowRight" ? 1 : -1));

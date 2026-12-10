@@ -22,26 +22,26 @@ export function publishChoiceHtml() {
 export function bindPublishChoice(root) {
   const sheet = root.querySelector("[data-publish-sheet]");
   const back = root.querySelector("[data-publish-back]");
-  const openBtn = root.querySelector("[data-open-publish]");
-  if (!sheet || !back || !openBtn) return;
+  const openBtns = [...root.querySelectorAll("[data-open-publish]")];
+  if (!sheet || !back || !openBtns.length) return;
 
   const close = () => {
     if (sheet.hidden) return;
     sheet.hidden = true;
     back.hidden = true;
     document.body.classList.remove("sheet-open");
-    openBtn.setAttribute("aria-expanded", "false");
+    openBtns.forEach((button) => button.setAttribute("aria-expanded", "false"));
   };
 
   const open = () => {
     sheet.hidden = false;
     back.hidden = false;
     document.body.classList.add("sheet-open");
-    openBtn.setAttribute("aria-expanded", "true");
+    openBtns.forEach((button) => button.setAttribute("aria-expanded", "true"));
     sheet.querySelector("#publish-choice-title")?.focus();
   };
 
-  openBtn.addEventListener("click", open);
+  openBtns.forEach((button) => button.addEventListener("click", open));
   back.addEventListener("click", close);
   sheet.addEventListener("keydown", (event) => {
     if (event.key === "Escape") close();

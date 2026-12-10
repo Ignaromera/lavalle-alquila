@@ -65,7 +65,7 @@ function cardHtml(id, interval, current) {
 }
 
 function codeBoxHtml() {
-  return `<aside class="code-box" data-testid="code-box">
+  return `<aside class="code-box" data-testid="code-box" aria-label="Código de regalo">
     <h2>¿Tenés un código de regalo?</h2>
     <form class="code-form" data-code-form>
       <label class="field">Código
@@ -78,7 +78,7 @@ function codeBoxHtml() {
 }
 
 function codeLoginHtml() {
-  return `<aside class="code-box" data-testid="code-box">
+  return `<aside class="code-box" data-testid="code-box" aria-label="Código de regalo">
     <h2>¿Tenés un código de regalo?</h2>
     <p>Entrá a tu cuenta para cargarlo.</p>
     <p><a class="btn btn-primary" href="#/cuenta" data-testid="code-login">Entrar</a></p>
@@ -166,7 +166,7 @@ export async function renderPlans(view, route, session) {
       </div>
     </section>` : ""}
     ${promoBlockHtml(session, grant)}
-    <aside class="plan-foot">
+    <aside class="plan-foot" aria-label="Cómo se paga">
       <p><strong>Cómo se paga.</strong> En la página de Mercado Pago, con tarjeta de crédito o débito, y se renueva solo. No pedimos ni guardamos los datos de tu tarjeta. Podés cancelar cuando quieras desde ${session ? `<a href="#/suscripcion">Mi suscripción</a>` : "Mi suscripción"}.</p>
       <p class="fine">Precios en pesos argentinos. ${session ? "" : "Para suscribirte, primero entrá a tu cuenta."}</p>
     </aside>

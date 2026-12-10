@@ -190,9 +190,10 @@ export function mapsDirectionsUrl(lat, lng) {
   return `https://www.google.com/maps/dir/?api=1&destination=${Number(lat)},${Number(lng)}`;
 }
 
-export function listingWaText(listing) {
+export function listingWaText(listing, url = "") {
   const who = listing.owner_name ? `, ${listing.owner_name}` : "";
-  return `Hola${who}. Vi tu aviso en Lavalle Alquila: "${listing.title}" (${listing.district}). ¿Sigue disponible?`;
+  const link = url ? ` ${url}` : "";
+  return `Hola${who}. Vi tu aviso en Lavalle Alquila: "${listing.title}" (${listing.district}).${link} ¿Sigue disponible?`;
 }
 
 export function joinEs(parts) {

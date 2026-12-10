@@ -1,7 +1,6 @@
 import { createSeek, deleteSeek, ensureDemoProfile, getSeek, isDemo, listSeeks, maybeTrackView, renewSeek, reportSeek, trackStat } from "../api.js";
 import { render } from "../bus.js";
 import { seekCard } from "../cards.js";
-import { demoNoticeHtml } from "../demo-ui.js";
 import { authBoxHtml, bindAuth, demoLoginsHtml } from "./auth-ui.js";
 import { DEMO_LOGIN } from "../api.js";
 import { esc, formatArs, formatWhen, isoDay, parseMoney, seekWaText, typeLabel, typesWithArticle, waLink } from "../format.js";
@@ -16,6 +15,7 @@ import { setPageMeta } from "../meta.js";
 import { bindShare, seekUrl, shareFallbackHtml } from "../share.js";
 import { bindReportSheet, reportSheetHtml } from "../reports.js";
 import { toast } from "../toast.js";
+import { seekNewHref } from "../seek-href.js";
 
 
 const SEEK_TYPE_IDS = new Set(SEEK_TYPES.map((type) => type.id));
@@ -36,17 +36,7 @@ export function seekDefaultsFromParams(params) {
   };
 }
 
-/** Arma #/busco/nuevo con los filtros del listado (tipo, distrito, precio máximo). */
-export function seekNewHref(filters = {}) {
-  const params = new URLSearchParams();
-  if (filters.type) params.set("tipo", filters.type);
-  if (filters.district) params.set("distrito", filters.district);
-  const budget = filters.maxPrice || filters.budget;
-  if (budget) params.set("max", String(budget).replace(/\D/g, ""));
-  const query = params.toString();
-  return query ? `#/busco/nuevo?${query}` : "#/busco/nuevo";
-}
-
+export { seekNewHref };
 
 /** Chips para filtrar los pedidos por tipo (#/busco?tipo=quincho). */
 export function seekFilterHtml(active, seeks = []) {
@@ -68,7 +58,6 @@ export async function renderSeeks(view, route) {
       <h1 tabindex="-1">Busco alquiler</h1>
       <p class="lede">Si estás buscando, dejanos el aviso. Quien tenga algo te escribe por WhatsApp.</p>
     </section>
-    ${isDemo() ? demoNoticeHtml() : ""}
     <p><a class="btn btn-primary" href="${esc(seekNewHref({ type: active }))}">Publicar lo que busco</a></p>
     ${all.length ? seekFilterHtml(active, all) : ""}
     <div class="stack" data-testid="seeks">
@@ -133,7 +122,6 @@ export async function renderSeekNew(view, route, session) {
       <h1 tabindex="-1">Qué estás buscando</h1>
       <p class="lede">Dura 60 días. Después lo podés renovar desde tu cuenta.</p>
     </section>
-    ${isDemo() ? demoNoticeHtml() : ""}
     ${session ? "" : authBoxHtml()}
     ${!session ? demoLoginsHtml(DEMO_LOGIN) : ""}
     <form class="stack" data-testid="seek-form">

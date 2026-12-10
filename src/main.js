@@ -1,27 +1,46 @@
 import "./styles.css";
 import { consumeAuthRedirect, getSession, isDemo, watchAuth } from "./api.js";
-import { demoBannerHtml } from "./demo-ui.js";
+import { bindDemoBanner, demoBannerHtml } from "./demo-ui.js";
 import { onRender } from "./bus.js";
 import { createRenderQueue } from "./render-queue.js";
 import { icon } from "./icons.js";
-import { renderAccount, renderOwnerTurnero } from "./pages/account.js";
-import { renderAdmin } from "./pages/admin.js";
-import { renderAdvertiser } from "./pages/advertiser.js";
-import { renderDetail } from "./pages/detail.js";
 import { renderHome, renderVenues } from "./pages/home.js";
-import { renderMap } from "./pages/map.js";
-import { renderPlans } from "./pages/plans.js";
-import { renderHow } from "./pages/how.js";
-import { renderRegret } from "./pages/regret.js";
-import { renderFeedback } from "./pages/feedback.js";
-import { renderPublish } from "./pages/publish.js";
-import { renderSeek, renderSeekNew, renderSeeks } from "./pages/seeks.js";
 import { bindPublishChoice, publishChoiceHtml } from "./publish-choice.js";
-import { renderSubscription } from "./pages/subscription.js";
 import { appendLegalFooter, headerAccountLabel, sessionEmail } from "./pages/auth-ui.js";
+import { preloadListingPhoto } from "./cards.js";
 import { resetPageMeta } from "./meta.js";
 import { parseRoute } from "./router.js";
 import { trackPageView } from "./analytics.js";
+
+const pageLoaders = {
+  map: () => import("./pages/map.js").then((mod) => mod.renderMap),
+  detail: () => import("./pages/detail.js").then((mod) => mod.renderDetail),
+  publish: () => import("./pages/publish.js").then((mod) => mod.renderPublish),
+  seeks: () => import("./pages/seeks.js").then((mod) => mod.renderSeeks),
+  seek: () => import("./pages/seeks.js").then((mod) => mod.renderSeek),
+  "seek-new": () => import("./pages/seeks.js").then((mod) => mod.renderSeekNew),
+  account: () => import("./pages/account.js").then((mod) => mod.renderAccount),
+  plans: () => import("./pages/plans.js").then((mod) => mod.renderPlans),
+  subscription: () => import("./pages/subscription.js").then((mod) => mod.renderSubscription),
+  admin: () => import("./pages/admin.js").then((mod) => mod.renderAdmin),
+  advertiser: () => import("./pages/advertiser.js").then((mod) => mod.renderAdvertiser),
+  "advertiser-admin": () => import("./pages/advertiser.js").then((mod) => mod.renderAdvertiser),
+  turnero: () => import("./pages/account.js").then((mod) => mod.renderOwnerTurnero),
+  how: () => import("./pages/how.js").then((mod) => mod.renderHow),
+  regret: () => import("./pages/regret.js").then((mod) => mod.renderRegret),
+  feedback: () => import("./pages/feedback.js").then((mod) => mod.renderFeedback),
+};
+
+const eagerPages = {
+  home: renderHome,
+  venues: renderVenues,
+};
+
+async function loadPage(name) {
+  if (eagerPages[name]) return eagerPages[name];
+  const load = pageLoaders[name];
+  return load ? load() : renderHome;
+}
 
 const TITLES = {
   home: "Alquileres en Lavalle, Mendoza",
@@ -44,28 +63,23 @@ const TITLES = {
   feedback: "Ayuda",
 };
 
-const routes = {
-  home: renderHome,
-  venues: renderVenues,
-  map: renderMap,
-  detail: renderDetail,
-  publish: renderPublish,
-  seeks: renderSeeks,
-  seek: renderSeek,
-  "seek-new": renderSeekNew,
-  account: renderAccount,
-  plans: renderPlans,
-  subscription: renderSubscription,
-  admin: renderAdmin,
-  advertiser: renderAdvertiser,
-  "advertiser-admin": renderAdvertiser,
-  turnero: renderOwnerTurnero,
-  how: renderHow,
-  regret: renderRegret,
-  feedback: renderFeedback,
-};
-
 const app = document.querySelector("#app");
+
+const FULL_SESSION = new Set(["account", "publish", "seek-new", "admin", "advertiser-admin", "subscription", "turnero"]);
+
+function storedSessionHint() {
+  if (isDemo() || typeof localStorage === "undefined") return null;
+  try {
+    const key = Object.keys(localStorage).find((item) => item.startsWith("sb-") && item.endsWith("-auth-token"));
+    if (!key) return null;
+    const data = JSON.parse(localStorage.getItem(key) || "");
+    const user = data?.user || data?.currentSession?.user;
+    if (!user && !data?.access_token) return null;
+    return { user: { id: user?.id || "", email: user?.email || "" }, profile: null, hint: true };
+  } catch {
+    return null;
+  }
+}
 
 function shell(route, session) {
   const base = import.meta.env.BASE_URL;
@@ -87,11 +101,18 @@ function shell(route, session) {
       <nav class="top-nav" aria-label="Información">
         <a class="top-plans top-how" href="#/como-funciona" data-testid="header-como-funciona"${route.name === "how" ? ' aria-current="page"' : ""}>Cómo funciona</a>
         <a class="top-plans" href="#/planes" data-testid="header-planes"${route.name === "plans" ? ' aria-current="page"' : ""}>Planes</a>
+        <button type="button" class="btn btn-primary top-publish" data-open-publish data-testid="header-publish" aria-haspopup="dialog" aria-expanded="false" aria-controls="publish-choice">Publicar gratis</button>
       </nav>
-      <a class="who" href="#/cuenta" data-testid="header-auth">${esc(headerAccountLabel(session))}</a>
+      <a class="who" href="#/cuenta" data-testid="header-auth">
+        <span class="who-icon" aria-hidden="true">${icon("user")}</span>
+        <span class="who-label who-full">${esc(headerAccountLabel(session))}</span>
+        <span class="who-label who-short">${esc(session ? "Mi cuenta" : "Entrar")}</span>
+      </a>
     </header>
+    <main id="main">
     ${isDemo() ? demoBannerHtml() : ""}
-    <main id="view" class="view"><p class="fine">Cargando…</p></main>
+    <div id="view" class="view"></div>
+    </main>
     <nav class="tabbar" aria-label="Secciones">
       ${tab("home", "#/", "Inicio", "home")}
       ${tab("map", "#/mapa", "Mapa", "map")}
@@ -113,6 +134,29 @@ function esc(value) {
 }
 
 let lastTrackedPath;
+let watchingAuth = false;
+
+function needsFullSession(route, hint) {
+  if (isDemo()) return true;
+  if (FULL_SESSION.has(route.name)) return true;
+  if (hint && (route.name === "plans" || route.name === "detail" || route.name === "advertiser")) return true;
+  return false;
+}
+
+function focusHeading(view) {
+  const heading = view?.querySelector("h1");
+  if (!heading) return;
+  if (!heading.hasAttribute("tabindex")) heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+}
+
+function ensureAuthWatch() {
+  if (watchingAuth || isDemo()) return;
+  watchingAuth = true;
+  watchAuth(() => {
+    void renderApp({ scroll: false });
+  });
+}
 
 async function renderOnce({ scroll = true } = {}) {
   const route = parseRoute();
@@ -122,17 +166,35 @@ async function renderOnce({ scroll = true } = {}) {
     lastTrackedPath = route.path;
     trackPageView();
   }
-  let session = null;
-  try {
-    session = await getSession();
-  } catch (error) {
-    session = null;
-    console.warn(error);
+  if (route.name !== "home" && route.name !== "venues" && route.name !== "detail") preloadListingPhoto("");
+  const hint = storedSessionHint();
+  let session = isDemo() ? null : hint;
+  if (isDemo()) {
+    try {
+      session = await getSession();
+    } catch (error) {
+      session = null;
+      console.warn(error);
+    }
   }
   app.innerHTML = shell(route, session);
   bindPublishChoice(app);
+  bindDemoBanner(app);
   const view = document.querySelector("#view");
-  const page = routes[route.name] || renderHome;
+  if (!isDemo() && needsFullSession(route, hint)) {
+    ensureAuthWatch();
+    try {
+      session = await getSession();
+    } catch (error) {
+      session = hint;
+      console.warn(error);
+    }
+    const whoFull = app.querySelector(".who-full");
+    const whoShort = app.querySelector(".who-short");
+    if (whoFull) whoFull.textContent = headerAccountLabel(session);
+    if (whoShort) whoShort.textContent = session?.user ? "Mi cuenta" : "Entrar";
+  }
+  const page = await loadPage(route.name);
   try {
     await page(view, route, session);
   } catch (error) {
@@ -140,7 +202,11 @@ async function renderOnce({ scroll = true } = {}) {
     view.innerHTML = `<p class="error">${esc(error.message || "No se pudo abrir esta pantalla")}</p>`;
   }
   if (view?.isConnected) appendLegalFooter(view, sessionEmail(session), route.path);
-  if (scroll) window.scrollTo(0, 0);
+  if (scroll) {
+    window.scrollTo(0, 0);
+    document.body.classList.remove("header-away");
+    if (view?.isConnected) focusHeading(view);
+  }
 }
 
 const renderApp = createRenderQueue(renderOnce);
@@ -173,5 +239,18 @@ async function boot() {
   }
   void renderApp();
 }
+
+let lastScroll = 0;
+window.addEventListener("scroll", () => {
+  if (window.matchMedia("(min-width: 1000px)").matches) {
+    document.body.classList.remove("header-away");
+    return;
+  }
+  const y = window.scrollY;
+  const delta = y - lastScroll;
+  if (y > 64 && delta > 8) document.body.classList.add("header-away");
+  else if (delta < -8) document.body.classList.remove("header-away");
+  lastScroll = y;
+}, { passive: true });
 
 void boot();

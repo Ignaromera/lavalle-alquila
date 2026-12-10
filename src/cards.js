@@ -13,7 +13,56 @@ export function districtOptions(selected, anyLabel = "Todos los distritos") {
   return options.join("");
 }
 
-export function listingCard(listing) {
+function photoVariants(src) {
+  const match = String(src).match(/^(.*?)(demo\/fotos\/[a-z0-9-]+)\.webp([?#].*)?$/i);
+  if (!match || /-400$/i.test(match[2])) return null;
+  const small = `${match[1]}${match[2]}-400.webp${match[3] || ""}`;
+  return { small, large: src };
+}
+
+export function photoTag(src, alt, { priority = false, sizes = "(min-width: 1000px) 360px, (min-width: 600px) 46vw, 92vw" } = {}) {
+  const attrs = [
+    `src="${esc(src)}"`,
+    `alt="${esc(alt)}"`,
+    `width="700"`,
+    `height="756"`,
+  ];
+  if (priority) attrs.push(`fetchpriority="high"`);
+  else attrs.push(`loading="lazy"`, `decoding="async"`);
+  const variants = photoVariants(src);
+  if (variants) {
+    attrs.push(`srcset="${esc(variants.small)} 400w, ${esc(variants.large)} 700w"`);
+    attrs.push(`sizes="${esc(sizes)}"`);
+  }
+  return `<img ${attrs.join(" ")}>`;
+}
+
+export function preloadListingPhoto(path, sizes = "(min-width: 1000px) 360px, (min-width: 600px) 46vw, 92vw") {
+  if (typeof document === "undefined") return;
+  const existing = document.head.querySelector("link[data-lcp-photo]");
+  if (!path) {
+    existing?.remove();
+    return;
+  }
+  const src = photoUrl(path);
+  const link = existing || document.createElement("link");
+  link.rel = "preload";
+  link.as = "image";
+  link.href = src;
+  link.fetchPriority = "high";
+  link.setAttribute("data-lcp-photo", "");
+  const variants = photoVariants(src);
+  if (variants) {
+    link.imageSrcset = `${variants.small} 400w, ${variants.large} 700w`;
+    link.imageSizes = sizes;
+  } else {
+    link.imageSrcset = "";
+    link.imageSizes = "";
+  }
+  if (!existing) document.head.appendChild(link);
+}
+
+export function listingCard(listing, { priority = false } = {}) {
   const src = listing.photo_urls?.[0] ? photoUrl(listing.photo_urls[0]) : "";
   const alt = listing.example ? `Foto de ejemplo: ${listing.title}` : `Foto: ${listing.title}`;
   const chips = [];
@@ -27,7 +76,7 @@ export function listingCard(listing) {
   }
   return `<a class="card" href="#/aviso/${esc(listing.id)}" data-testid="listing-card">
     <div class="card-photo">
-      ${src ? `<img src="${esc(src)}" alt="${esc(alt)}" />` : `<div class="photo-fallback">${esc(typeLabel(listing.type))}</div>`}
+      ${src ? photoTag(src, alt, { priority }) : `<div class="photo-fallback">${esc(typeLabel(listing.type))}</div>`}
       <div class="badges card-badges">
         ${listing.featured ? '<span class="badge badge-gold">Destacado</span>' : ""}
         ${isNewListing(listing) ? '<span class="badge badge-nuevo">Nuevo</span>' : ""}

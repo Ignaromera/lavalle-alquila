@@ -67,12 +67,12 @@ test("con varias fotos hay flechas, contador y puntitos clicables", async () => 
     assert.equal(next.getAttribute("aria-label"), "Foto siguiente");
     assert.equal(count.textContent, "1 / 3");
     assert.equal(dots.length, 3);
-    assert.equal(dots[0].getAttribute("aria-current"), "true");
+    assert.equal(dots[0].getAttribute("aria-checked"), "true");
 
     next.click();
     assert.equal(count.textContent, "2 / 3");
     assert.equal(dots[1].classList.contains("on"), true);
-    assert.equal(dots[1].getAttribute("aria-current"), "true");
+    assert.equal(dots[1].getAttribute("aria-checked"), "true");
     assert.equal(dots[0].classList.contains("on"), false);
 
     dots[2].click();

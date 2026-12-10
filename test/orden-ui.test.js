@@ -79,16 +79,12 @@ test("publicar y entrar en demo muestran el aviso de que no se guarda", async ()
     const publish = document.createElement("div");
     document.body.append(publish);
     await renderPublish(publish, { parts: [], params: new URLSearchParams(), name: "publish" }, null, { mountMap: () => {} });
-    const notice = publish.querySelector("[data-testid=demo-notice]");
-    assert.ok(notice);
-    assert.match(notice.textContent, /versión de prueba/);
-    assert.match(notice.textContent, /no se guarda/);
-    assert.equal(notice.querySelector("a").getAttribute("href"), "https://lavallealquila.com.ar/");
+    assert.equal(publish.querySelector("[data-testid=demo-notice]"), null, "Publicar no repite el aviso de modo ejemplo");
 
     const seek = document.createElement("div");
     document.body.append(seek);
     await renderSeekNew(seek, { parts: ["busco", "nuevo"], params: new URLSearchParams(), name: "seek-new" }, null);
-    assert.ok(seek.querySelector("[data-testid=demo-notice]"));
+    assert.equal(seek.querySelector("[data-testid=demo-notice]"), null, "Busco no repite el aviso de modo ejemplo");
 
     await signInDemo(DEMO_LOGIN[0].id);
     const { getSession } = await import("../src/api.js");
