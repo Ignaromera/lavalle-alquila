@@ -489,6 +489,10 @@ dialog.sheet .sheet-actions { position: sticky; bottom: 0; flex: none; margin: 0
 .toast { position: fixed; z-index: 80; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(520px, calc(100% - 24px)); background: var(--ink); color: var(--paper); padding: 14px 16px; border-radius: var(--r-sm); font-weight: 600; }
 .toast[hidden] { display: none; }
 :focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+/* El título recibe foco por script (tabindex=-1) para que el lector de pantalla
+   anuncie la pantalla. En la carga Chrome lo trata como :focus-visible y dibuja
+   este anillo; se apaga en el título. Botones, enlaces e inputs lo conservan. */
+:is(h1, h2, h3, h4, h5, h6)[tabindex="-1"]:focus { outline: none; }
 
 @media (min-width: 600px) {
   .cards { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
