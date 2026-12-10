@@ -7,11 +7,11 @@
     <meta name="description" content="Alquileres entre vecinos de Lavalle, Mendoza. Publicá tu aviso gratis y consultá por WhatsApp." />
     <meta name="theme-color" content="#fff8f0" />
     <link rel="canonical" href="https://lavallealquila.com.ar/" />
-    <link rel="icon" href="%BASE_URL%favicon.ico?v=2" sizes="16x16 32x32" />
-    <link rel="icon" href="%BASE_URL%favicon.svg?v=2" type="image/svg+xml" />
-    <link rel="icon" href="%BASE_URL%favicon-16.png?v=2" type="image/png" sizes="16x16" />
-    <link rel="icon" href="%BASE_URL%favicon-32.png?v=2" type="image/png" sizes="32x32" />
+    <link rel="icon" href="%BASE_URL%favicon.svg?v=3" type="image/svg+xml" sizes="any" />
+    <link rel="icon" href="%BASE_URL%favicon.ico?v=2" sizes="32x32" />
     <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png?v=2" sizes="180x180" />
+    <link rel="preload" href="%BASE_URL%fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="%BASE_URL%fonts/instrument.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="manifest" href="%BASE_URL%manifest.webmanifest?v=2" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="es_AR" />
@@ -55,7 +55,31 @@
     </script>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <header class="boot-bar">
+        <span class="boot-mark">Lavalle Alquila</span>
+      </header>
+      <main class="boot-main">
+        <h1 class="boot-title">Alquileres en Lavalle</h1>
+        <p class="boot-lede">Publicá gratis y te escriben por WhatsApp.</p>
+        <div class="boot-cards" aria-hidden="true">
+          <div class="boot-card"></div>
+          <div class="boot-card"></div>
+          <div class="boot-card"></div>
+        </div>
+      </main>
+    </div>
+    <style>
+      .boot-bar, .boot-main { max-width: 1200px; margin: 0 auto; padding-left: 16px; padding-right: 16px; }
+      .boot-bar { display: flex; align-items: center; min-height: 56px; font-family: system-ui, sans-serif; font-weight: 800; font-size: 1.05rem; color: #323232; }
+      .boot-title { margin: 10px 0 0; font-family: system-ui, sans-serif; font-weight: 700; font-size: clamp(1.75rem, 1.2rem + 2.5vw, 2.5rem); letter-spacing: -.025em; line-height: 1.05; color: #323232; }
+      .boot-lede { margin: 6px 0 0; color: #6b6258; font-family: system-ui, sans-serif; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .boot-cards { display: grid; gap: 26px; margin-top: 16px; }
+      .boot-card { aspect-ratio: 1 / 1.08; border-radius: 24px; background: #ebd4b8; animation: boot-pulse 1.4s ease-in-out infinite; }
+      @keyframes boot-pulse { 50% { opacity: .55; } }
+      @media (min-width: 600px) { .boot-cards { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); } }
+      @media (prefers-reduced-motion: reduce) { .boot-card { animation: none; } }
+    </style>
     <noscript>
       <p>Lavalle Alquila necesita JavaScript para mostrar los avisos. Es una página liviana.</p>
     </noscript>

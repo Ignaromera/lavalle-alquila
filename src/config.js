@@ -8,12 +8,6 @@
 export const config = {
   supabaseUrl: "https://tfiggzureidsozbzkyif.supabase.co",
   supabaseAnonKey: "sb_publishable_yGdRVqCho7BzD40sdpkxqw_x-lcoJ6R",
-  /**
-   * Los mismos emails que cargues en la tabla admin_emails.
-   * Sirve para mostrar el enlace de moderación.
-   * Quien autoriza de verdad es la base, no esta lista.
-   */
-  adminEmails: ["jirfcarp@gmail.com"],
   /** Mail de contacto y soporte que ve la gente (pie, legales, mails). */
   supportEmail: "lavallealquila@gmail.com",
   /**

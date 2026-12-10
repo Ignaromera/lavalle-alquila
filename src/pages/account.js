@@ -39,9 +39,7 @@ import { bindPosterButtons, bindSavedReplies, posterButtonHtml, proToolsUpsellHt
 
 function canModerate(session) {
   if (isDemo()) return true;
-  if (session?.profile?.is_admin) return true;
-  const email = (session?.user?.email || "").toLowerCase();
-  return config.adminEmails.some((item) => String(item).toLowerCase() === email);
+  return !!session?.profile?.is_admin;
 }
 
 export async function renderAccount(view, route, session) {

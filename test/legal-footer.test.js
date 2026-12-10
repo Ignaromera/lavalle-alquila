@@ -5,7 +5,7 @@ import { Window } from "happy-dom";
 import { appendLegalFooter, legalLinksHtml, REGRET_HREF } from "../src/pages/auth-ui.js";
 import { parseRoute } from "../src/router.js";
 
-test("el pie queda en una línea: Ayuda, Legales y el Botón de arrepentimiento", () => {
+test("el pie muestra Cómo funciona, Planes, contacto, Ayuda, Legales y el Botón de arrepentimiento", () => {
   const win = new Window({ url: "https://lavallealquila.com.ar/" });
   win.document.body.innerHTML = legalLinksHtml();
   const link = win.document.querySelector("[data-testid=boton-arrepentimiento]");
@@ -13,16 +13,18 @@ test("el pie queda en una línea: Ayuda, Legales y el Botón de arrepentimiento"
   assert.equal(link.textContent, "Botón de arrepentimiento");
   assert.equal(link.getAttribute("href"), "#/arrepentimiento");
   assert.equal(REGRET_HREF, "#/arrepentimiento");
-  assert.equal(win.document.querySelector("[data-testid=footer-como-funciona]"), null);
-  assert.equal(win.document.querySelector("[data-testid=footer-planes]"), null);
   const labels = [...win.document.querySelectorAll("nav.legal a")].map((a) => a.textContent);
-  assert.deepEqual(labels, ["Ayuda", "Legales", "Botón de arrepentimiento"]);
+  assert.deepEqual(labels, ["Cómo funciona", "Planes", "Contacto", "Ayuda", "Legales", "Botón de arrepentimiento"]);
+  assert.equal(win.document.querySelector("[data-testid=footer-como-funciona]").getAttribute("href"), "#/como-funciona");
+  assert.equal(win.document.querySelector("[data-testid=footer-planes]").getAttribute("href"), "#/planes");
+  assert.equal(win.document.querySelector("[data-testid=footer-contacto]").getAttribute("href"), "mailto:lavallealquila@gmail.com");
   const ayuda = win.document.querySelector("[data-testid=footer-ayuda]");
   assert.match(ayuda.getAttribute("href"), /#\/ayuda/);
   assert.match(win.document.querySelector("[data-testid=footer-legales]").getAttribute("href"), /legales\.html$/);
   assert.equal(win.document.querySelector("[data-testid=footer-soporte]"), null);
   assert.equal(win.document.querySelector("[data-testid=footer-feedback]"), null);
   assert.equal(win.document.body.textContent.includes("Soporte:"), false);
+  assert.match(win.document.body.textContent, /lavallealquila@gmail\.com/);
   assert.equal(win.document.body.textContent.includes("Términos y condiciones"), false);
   assert.equal(win.document.body.textContent.includes("Política de privacidad"), false);
   win.happyDOM.close();

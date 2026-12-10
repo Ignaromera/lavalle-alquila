@@ -3,6 +3,7 @@ import { filtersFromParams, queryFromFilters } from "../filter.js";
 import { esc, priceLabel, typeLabel } from "../format.js";
 import { mountMap } from "../map.js";
 import { navigate } from "../router.js";
+import { bindRadioGroup } from "../segment.js";
 
 export async function renderMap(view, route) {
   const venue = route.params.get("vista") === "quinchos";
@@ -11,9 +12,9 @@ export async function renderMap(view, route) {
   view.innerHTML = `
     <section class="page-head tight">
       <h1 tabindex="-1">Mapa</h1>
-      <div class="segment" role="tablist">
-        <button type="button" class="seg${!venue ? " is-on" : ""}" data-vista="viviendas">Alquileres</button>
-        <button type="button" class="seg${venue ? " is-on" : ""}" data-vista="quinchos">Para eventos</button>
+      <div class="segment" role="radiogroup" aria-label="Qué querés ver">
+        <button type="button" class="seg${!venue ? " is-on" : ""}" role="radio" aria-checked="${venue ? "false" : "true"}" data-vista="viviendas">Alquileres</button>
+        <button type="button" class="seg${venue ? " is-on" : ""}" role="radio" aria-checked="${venue ? "true" : "false"}" data-vista="quinchos">Para eventos</button>
       </div>
     </section>
     <div class="map-wrap">
@@ -22,6 +23,7 @@ export async function renderMap(view, route) {
     </div>
     <p class="fine map-note">${listings.length} aviso${listings.length === 1 ? "" : "s"}. La línea naranja es el límite de Lavalle.</p>`;
 
+  bindRadioGroup(view.querySelector("[role=radiogroup]"));
   view.querySelectorAll("[data-vista]").forEach((button) => {
     button.addEventListener("click", () => {
       const next = button.dataset.vista === "quinchos" ? "venue" : "housing";

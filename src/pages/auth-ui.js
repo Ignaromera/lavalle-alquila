@@ -32,11 +32,17 @@ export const REGRET_HREF = "#/arrepentimiento";
 
 export function legalLinksHtml(_email = "", fromPath = currentPath()) {
   const base = import.meta.env?.BASE_URL || "./";
-  return `<nav class="legal" aria-label="Información legal">
-    <a href="${feedbackHref(fromPath)}" data-testid="footer-ayuda">Ayuda</a>
-    <a href="${base}legales.html" data-testid="footer-legales">Legales</a>
-    <a href="${REGRET_HREF}" data-regret data-testid="boton-arrepentimiento">Botón de arrepentimiento</a>
-  </nav>`;
+  return `<footer class="site-foot">
+    <nav class="legal" aria-label="Información">
+      <a href="#/como-funciona" data-testid="footer-como-funciona">Cómo funciona</a>
+      <a href="#/planes" data-testid="footer-planes">Planes</a>
+      <a href="mailto:${SUPPORT_MAIL}" data-testid="footer-contacto">Contacto</a>
+      <a href="${feedbackHref(fromPath)}" data-testid="footer-ayuda">Ayuda</a>
+      <a href="${base}legales.html" data-testid="footer-legales">Legales</a>
+      <a href="${REGRET_HREF}" data-regret data-testid="boton-arrepentimiento">Botón de arrepentimiento</a>
+    </nav>
+    <p class="legal-support">Escribinos a <a href="mailto:${SUPPORT_MAIL}">${SUPPORT_MAIL}</a></p>
+  </footer>`;
 }
 
 function currentPath() {

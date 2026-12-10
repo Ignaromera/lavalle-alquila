@@ -9,7 +9,7 @@ import {
 } from "../api.js";
 import { render } from "../bus.js";
 import { districtOptions, upsellHtml } from "../cards.js";
-import { demoNoticeHtml } from "../demo-ui.js";
+import { bindRadioGroup } from "../segment.js";
 import { authBoxHtml, bindAuth, demoLoginsHtml } from "./auth-ui.js";
 import { DEMO_LOGIN } from "../api.js";
 import { esc, parseMoney } from "../format.js";
@@ -56,7 +56,6 @@ export async function renderPublish(view, route, session, hooks = {}) {
       <p class="lede">Se publica al toque, en un par de minutos.</p>
     </section>
     <p class="plan-note" data-testid="plan-note">Plan <strong>${esc(plan.name)}</strong> · ${esc(note.text)} ${note.cta ? `${esc(note.cta)} ` : ""}${plan.id === "pro" ? "" : `<a href="#/planes">${plan.id === "plus" ? "Pasá a Pro" : "Ver planes"}</a>`}</p>
-    ${isDemo() ? demoNoticeHtml() : ""}
     ${atLimit ? limitReachedHtml(plan, used) : ""}
     ${session ? "" : authBoxHtml()}
     ${!session ? demoLoginsHtml(DEMO_LOGIN) : ""}
@@ -69,9 +68,9 @@ export async function renderPublish(view, route, session, hooks = {}) {
           <input name="whatsapp" required inputmode="tel" autocomplete="tel" placeholder="2615551234" value="${esc(session?.profile.whatsapp || "")}" data-testid="publish-whatsapp" />
           <span class="fine wa-hint" data-wa-hint data-testid="publish-whatsapp-hint">Es el número del botón de consulta.</span>
         </label>`}
-      <div class="segment" role="tablist">
-        <button type="button" class="seg${kind === "housing" ? " is-on" : ""}" data-kind="housing">Para vivir o trabajar</button>
-        <button type="button" class="seg${kind === "venue" ? " is-on" : ""}" data-kind="venue">Para eventos</button>
+      <div class="segment" role="radiogroup" aria-label="Para qué es el aviso">
+        <button type="button" role="radio" class="seg${kind === "housing" ? " is-on" : ""}" aria-checked="${kind === "housing" ? "true" : "false"}" data-kind="housing">Para vivir o trabajar</button>
+        <button type="button" role="radio" class="seg${kind === "venue" ? " is-on" : ""}" aria-checked="${kind === "venue" ? "true" : "false"}" data-kind="venue">Para eventos</button>
       </div>
       <label class="field">Tipo
         <select name="type" data-type></select>
@@ -270,7 +269,9 @@ export async function renderPublish(view, route, session, hooks = {}) {
       if (node) node.hidden = hidden;
     }
     view.querySelectorAll("[data-kind]").forEach((button) => {
-      button.classList.toggle("is-on", button.dataset.kind === currentKind);
+      const on = button.dataset.kind === currentKind;
+      button.classList.toggle("is-on", on);
+      button.setAttribute("aria-checked", on ? "true" : "false");
     });
     paintTypes();
     paintTypeExtras();
@@ -314,6 +315,7 @@ export async function renderPublish(view, route, session, hooks = {}) {
     paintThumbs();
   });
 
+  bindRadioGroup(view.querySelector("[aria-label='Para qué es el aviso']"));
   view.querySelectorAll("[data-kind]").forEach((button) => {
     button.addEventListener("click", () => {
       currentKind = button.dataset.kind;
